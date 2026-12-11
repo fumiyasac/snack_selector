@@ -1,16 +1,32 @@
 # snack_selector_mobile
 
-A new Flutter project.
+Snack Selector の Flutter クライアント。Riverpod 3 ベースの MVVM 構成。
 
-## Getting Started
+## セットアップ
 
-This project is a starting point for a Flutter application.
+```bash
+flutter pub get
+dart run build_runner build --delete-conflicting-outputs
+flutter run
+```
 
-A few resources to get you started if this is your first Flutter project:
+バックエンドは別途 `snack_selector_backend` を起動しておく必要がある
+(ルート `README.md` を参照)。Android エミュレータの場合は自動で `10.0.2.2:3000` に接続される。
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+## 構成
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+- `lib/models/` — API/JSON と相互変換するプレーンなデータクラス
+- `lib/repositories/` — `http` パッケージで `/api/*` を呼び出す
+- `lib/providers/` — Riverpod の Provider 定義
+- `lib/viewmodels/` — `Notifier` ベースの状態管理 + ビジネスロジック
+- `lib/views/` — 画面
+- `lib/widgets/` — 再利用ウィジェット
+
+詳しい開発ルールは [CLAUDE.md](./CLAUDE.md) を参照。
+
+## テスト
+
+```bash
+flutter analyze
+flutter test
+```
