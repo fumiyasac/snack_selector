@@ -10,6 +10,9 @@ class RecipeListState {
   final bool isLoadingMore;
   final String? error;
   final Pagination? pagination;
+  // 現在適用されているフィルタ条件。null は「フィルタ無し」を表す。
+  final String? category;
+  final String? difficulty;
 
   RecipeListState({
     this.recipes = const [],
@@ -17,8 +20,12 @@ class RecipeListState {
     this.isLoadingMore = false,
     this.error,
     this.pagination,
+    this.category,
+    this.difficulty,
   });
 
+  // copyWithでは category/difficulty を保持する用途のみに使う。
+  // フィルタを「null に戻す」ことが必要な場面では、新しい RecipeListState を直接生成する。
   RecipeListState copyWith({
     List<SnackRecipe>? recipes,
     bool? isLoading,
@@ -32,6 +39,8 @@ class RecipeListState {
       isLoadingMore: isLoadingMore ?? this.isLoadingMore,
       error: error,
       pagination: pagination ?? this.pagination,
+      category: category,
+      difficulty: difficulty,
     );
   }
 }
@@ -40,14 +49,15 @@ class RecipeListState {
 class RecipeListViewModel extends Notifier<RecipeListState> {
   @override
   RecipeListState build() {
-    _fetchRecipes();
+    // build中はstateがまだ初期化されていないためパラメータでフィルタを渡す
+    _fetchRecipes(page: 1, category: null, difficulty: null);
     return RecipeListState(isLoading: true);
   }
 
   Future<void> _fetchRecipes({
-    String? category,
-    String? difficulty,
-    int page = 1,
+    required int page,
+    required String? category,
+    required String? difficulty,
   }) async {
     try {
       final repository = ref.read(snackRecipeRepositoryProvider);
@@ -71,20 +81,27 @@ class RecipeListViewModel extends Notifier<RecipeListState> {
     }
   }
 
+  // フィルタを指定して1ページ目から取得する。
+  // copyWithでは null を区別できないため、ここは RecipeListState を直接組み立てる。
   Future<void> loadRecipes({
     String? category,
     String? difficulty,
   }) async {
     if (state.isLoading) return;
 
-    state = state.copyWith(isLoading: true, error: null);
-    await _fetchRecipes(category: category, difficulty: difficulty);
+    state = RecipeListState(
+      recipes: state.recipes,
+      isLoading: true,
+      isLoadingMore: false,
+      pagination: state.pagination,
+      category: category,
+      difficulty: difficulty,
+    );
+    await _fetchRecipes(page: 1, category: category, difficulty: difficulty);
   }
 
-  Future<void> loadMore({
-    String? category,
-    String? difficulty,
-  }) async {
+  // 現在保持しているフィルタ条件で次ページを取得する。
+  Future<void> loadMore() async {
     if (state.isLoadingMore) return;
     if (state.pagination?.hasMore != true) return;
 
@@ -96,8 +113,8 @@ class RecipeListViewModel extends Notifier<RecipeListState> {
       final response = await repository.getRecipes(
         page: nextPage,
         limit: 10,
-        category: category,
-        difficulty: difficulty,
+        category: state.category,
+        difficulty: state.difficulty,
       );
 
       state = state.copyWith(
@@ -113,12 +130,14 @@ class RecipeListViewModel extends Notifier<RecipeListState> {
     }
   }
 
-  Future<void> refresh({
-    String? category,
-    String? difficulty,
-  }) async {
+  // 現在保持しているフィルタ条件で1ページ目から再取得する。
+  Future<void> refresh() async {
     state = state.copyWith(isLoading: true, error: null);
-    await _fetchRecipes(category: category, difficulty: difficulty);
+    await _fetchRecipes(
+      page: 1,
+      category: state.category,
+      difficulty: state.difficulty,
+    );
   }
 }
 

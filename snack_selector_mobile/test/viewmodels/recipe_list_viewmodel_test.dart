@@ -112,11 +112,7 @@ void main() {
       expect(state.pagination?.page, 2);
     });
 
-    // TODO(phase1): 初期ロードでcategory/difficultyを使っても
-    // loadMore時に引数なしで呼ばれるとフィルタが引き継がれない。
-    // 現状はViewModel自身がフィルタ状態を保持していないため、
-    // Viewから渡さないとpage=2でフィルタ無しのリクエストが飛ぶ。
-    test('loadMoreに引数を渡さないとcategory/difficultyが欠落すること（既知の不具合）',
+    test('loadRecipesで指定したcategory/difficultyがloadMoreにも引き継がれること',
         () async {
       when(repo.getRecipes(
         page: 1,
@@ -147,6 +143,8 @@ void main() {
       addTearDown(container.dispose);
 
       final vm = container.read(recipeListViewModelProvider.notifier);
+      // 初回ビルドでの初期ロードが完了するのを待つ
+      await pumpEventQueue();
       await vm.loadRecipes(category: 'sweet', difficulty: 'easy');
       await pumpEventQueue();
 
@@ -155,9 +153,78 @@ void main() {
       verify(repo.getRecipes(
         page: 2,
         limit: anyNamed('limit'),
-        category: null,
+        category: 'sweet',
+        difficulty: 'easy',
+      )).called(1);
+    });
+
+    test('refreshでも保存されているフィルタ条件が引き継がれること', () async {
+      when(repo.getRecipes(
+        page: anyNamed('page'),
+        limit: anyNamed('limit'),
+        category: anyNamed('category'),
+        difficulty: anyNamed('difficulty'),
+      )).thenAnswer((_) async => RecipesResponse(
+            recipes: [fixtureRecipe(id: 1)],
+            pagination: fixturePagination(hasMore: false),
+          ));
+
+      final container = makeContainer();
+      addTearDown(container.dispose);
+
+      final vm = container.read(recipeListViewModelProvider.notifier);
+      await pumpEventQueue();
+      await vm.loadRecipes(category: 'savory');
+      await pumpEventQueue();
+
+      clearInteractions(repo);
+      // 再取得後のレスポンスを設定し直す
+      when(repo.getRecipes(
+        page: anyNamed('page'),
+        limit: anyNamed('limit'),
+        category: anyNamed('category'),
+        difficulty: anyNamed('difficulty'),
+      )).thenAnswer((_) async => RecipesResponse(
+            recipes: [fixtureRecipe(id: 2)],
+            pagination: fixturePagination(hasMore: false),
+          ));
+
+      await vm.refresh();
+
+      verify(repo.getRecipes(
+        page: 1,
+        limit: anyNamed('limit'),
+        category: 'savory',
         difficulty: null,
       )).called(1);
+    });
+
+    test('loadRecipesでフィルタをnullに戻せること', () async {
+      when(repo.getRecipes(
+        page: anyNamed('page'),
+        limit: anyNamed('limit'),
+        category: anyNamed('category'),
+        difficulty: anyNamed('difficulty'),
+      )).thenAnswer((_) async => RecipesResponse(
+            recipes: [fixtureRecipe(id: 1)],
+            pagination: fixturePagination(hasMore: false),
+          ));
+
+      final container = makeContainer();
+      addTearDown(container.dispose);
+
+      final vm = container.read(recipeListViewModelProvider.notifier);
+      await pumpEventQueue();
+      await vm.loadRecipes(category: 'sweet');
+      await pumpEventQueue();
+
+      // 2回目: 明示的にnullを渡してフィルタ解除
+      await vm.loadRecipes();
+      await pumpEventQueue();
+
+      final state = container.read(recipeListViewModelProvider);
+      expect(state.category, isNull);
+      expect(state.difficulty, isNull);
     });
   });
 }
