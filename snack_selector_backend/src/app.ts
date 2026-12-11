@@ -110,9 +110,22 @@ export function createApp(prisma: PrismaClient): Express {
     try {
       const { recipeId, userId, liked } = req.body;
 
-      // likedはfalseも有効なためtypeofで判定する
-      if (!recipeId || !userId || typeof liked !== 'boolean') {
+      // recipeIdは正の整数の数値リテラル、userIdは1〜64文字の非空文字列、likedはboolean。
+      // likedはfalseも有効なためtypeofで判定する。
+      const recipeIdValid =
+        typeof recipeId === 'number' &&
+        Number.isInteger(recipeId) &&
+        recipeId > 0;
+      const userIdValid =
+        typeof userId === 'string' && userId.length > 0 && userId.length <= 64;
+      if (!recipeIdValid || !userIdValid || typeof liked !== 'boolean') {
         return res.status(400).json({ error: 'Invalid request body' });
+      }
+
+      // 対象レシピの存在確認
+      const recipe = await prisma.snackRecipe.findUnique({ where: { id: recipeId } });
+      if (!recipe) {
+        return res.status(404).json({ error: 'Recipe not found' });
       }
 
       const swipe = await prisma.userSwipe.create({
