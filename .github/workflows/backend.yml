@@ -1,0 +1,42 @@
+name: backend
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'snack_selector_backend/**'
+      - '.github/workflows/backend.yml'
+  pull_request:
+    paths:
+      - 'snack_selector_backend/**'
+      - '.github/workflows/backend.yml'
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: snack_selector_backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: snack_selector_backend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Prisma generate
+        run: npx prisma generate
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Test
+        run: npm test
