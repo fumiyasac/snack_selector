@@ -1,12 +1,14 @@
 import type { PrismaClient } from '@prisma/client';
 import { mockDeep, DeepMockProxy } from 'vitest-mock-extended';
-import { createApp } from '../src/app';
+import { createApp, CreateAppDeps } from '../src/app';
 
 export type PrismaMock = DeepMockProxy<PrismaClient>;
 
-export function setup(): { prisma: PrismaMock; app: ReturnType<typeof createApp> } {
+export function setup(
+  deps: CreateAppDeps = {}
+): { prisma: PrismaMock; app: ReturnType<typeof createApp> } {
   const prisma = mockDeep<PrismaClient>();
-  const app = createApp(prisma as unknown as PrismaClient);
+  const app = createApp(prisma as unknown as PrismaClient, deps);
   return { prisma, app };
 }
 

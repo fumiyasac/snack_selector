@@ -1,6 +1,34 @@
 import express, { Express, Request, Response } from 'express';
 import cors from 'cors';
 import { PrismaClient } from '@prisma/client';
+import { RateLimiter } from './concierge/rate_limiter';
+import type {
+  Clock,
+  ConciergeCandidate,
+  ConciergeFavoriteHint,
+  ConciergeLlm,
+} from './concierge/types';
+import { systemClock } from './concierge/types';
+
+// コンシェルジュ応答のテキスト項目の最大長
+const CONCIERGE_REASON_MAX = 80;
+const CONCIERGE_MESSAGE_MAX = 80;
+// クエリ文字列の最大長
+const CONCIERGE_QUERY_MAX = 200;
+// 候補として渡す最大件数 (DB全件渡しを想定しているが、将来の増加に備えて上限は設ける)
+const CONCIERGE_CANDIDATE_LIMIT = 100;
+// お気に入りヒントの最大件数
+const CONCIERGE_FAVORITE_HINT_LIMIT = 5;
+// LLM応答の最大件数
+const CONCIERGE_ITEM_LIMIT = 3;
+// レート制限: 1分あたり5回
+const CONCIERGE_RATE_WINDOW_MS = 60_000;
+const CONCIERGE_RATE_MAX = 5;
+
+export interface CreateAppDeps {
+  conciergeLlm?: ConciergeLlm;
+  clock?: Clock;
+}
 
 // /api/recipes の limit に受け付ける最大値
 export const MAX_LIMIT = 50;
@@ -34,11 +62,18 @@ export function serializeRecipe<T extends {
   };
 }
 
-export function createApp(prisma: PrismaClient): Express {
+export function createApp(prisma: PrismaClient, deps: CreateAppDeps = {}): Express {
   const app = express();
 
   app.use(cors());
   app.use(express.json());
+
+  const clock = deps.clock ?? systemClock;
+  const conciergeRateLimiter = new RateLimiter({
+    windowMs: CONCIERGE_RATE_WINDOW_MS,
+    maxRequests: CONCIERGE_RATE_MAX,
+    clock,
+  });
 
   // レシピ一覧取得（ページネーション対応）
   app.get('/api/recipes', async (req: Request, res: Response) => {
@@ -183,6 +218,147 @@ export function createApp(prisma: PrismaClient): Express {
       res.json(ordered.map(serializeRecipe));
     } catch (error) {
       console.error('Error fetching favorites:', error);
+      res.status(500).json({ error: 'Internal server error' });
+    }
+  });
+
+  // AIおやつコンシェルジュ
+  // ユーザーの自然言語リクエストに対し、既存レシピの中からLLMが最大3件を選び
+  // 提案理由と全体メッセージを返す。LLMには新しいレシピを作らせず、候補内のidのみ受理する。
+  app.post('/api/concierge', async (req: Request, res: Response) => {
+    try {
+      const { userId, query } = req.body ?? {};
+
+      // 入力検証: userIdは /api/swipes と同じルール、queryはtrim後 1〜200文字
+      const userIdValid =
+        typeof userId === 'string' && userId.length > 0 && userId.length <= 64;
+      const trimmedQuery = typeof query === 'string' ? query.trim() : null;
+      const queryValid =
+        trimmedQuery !== null &&
+        trimmedQuery.length >= 1 &&
+        trimmedQuery.length <= CONCIERGE_QUERY_MAX;
+      if (!userIdValid || !queryValid) {
+        return res.status(400).json({ error: 'Invalid request body' });
+      }
+
+      // LLMが未設定なら 503
+      if (!deps.conciergeLlm) {
+        return res.status(503).json({ error: 'Concierge is not configured' });
+      }
+
+      // レート制限
+      const rate = conciergeRateLimiter.tryAcquire(userId);
+      if (!rate.allowed) {
+        res.setHeader('Retry-After', String(rate.retryAfterSec));
+        return res.status(429).json({ error: 'Too many requests' });
+      }
+
+      // 候補リスト: 全レシピを取得し、LLMに渡す最小フィールドに絞る
+      const allRecipes = await prisma.snackRecipe.findMany({
+        take: CONCIERGE_CANDIDATE_LIMIT,
+        orderBy: { id: 'asc' },
+      });
+      const candidates: ConciergeCandidate[] = allRecipes.map((r) => ({
+        id: r.id,
+        name: r.name,
+        category: r.category,
+        difficulty: r.difficulty,
+        prepTime: r.prepTime,
+        calories: r.calories,
+        tags: r.tags.split(','),
+        ingredients: JSON.parse(r.ingredients),
+      }));
+      const candidateIds = new Set(candidates.map((c) => c.id));
+
+      // お気に入りヒント: /api/favorites と同じ定義 (レシピ毎に最新のスワイプがliked)
+      const swipes = await prisma.userSwipe.findMany({
+        where: { userId },
+        orderBy: { createdAt: 'desc' },
+      });
+      const latestByRecipe = new Map<number, (typeof swipes)[number]>();
+      for (const s of swipes) {
+        if (!latestByRecipe.has(s.recipeId)) latestByRecipe.set(s.recipeId, s);
+      }
+      const likedIdsInOrder: number[] = [];
+      for (const s of latestByRecipe.values()) {
+        if (s.liked) likedIdsInOrder.push(s.recipeId);
+      }
+      const favoriteRecipes =
+        likedIdsInOrder.length === 0
+          ? []
+          : await prisma.snackRecipe.findMany({
+              where: { id: { in: likedIdsInOrder } },
+            });
+      const favoriteById = new Map(favoriteRecipes.map((r) => [r.id, r]));
+      const favoriteHints: ConciergeFavoriteHint[] = likedIdsInOrder
+        .slice(0, CONCIERGE_FAVORITE_HINT_LIMIT)
+        .map((id) => favoriteById.get(id))
+        .filter((r): r is NonNullable<typeof r> => r !== undefined)
+        .map((r) => ({ name: r.name, tags: r.tags.split(',') }));
+
+      // LLM呼び出し (タイムアウト/エラーは502にまとめる)
+      let suggestion;
+      try {
+        suggestion = await deps.conciergeLlm.suggest({
+          query: trimmedQuery,
+          candidates,
+          favoriteHints,
+        });
+      } catch (err) {
+        console.error('Concierge LLM error:', err);
+        return res.status(502).json({ error: 'Concierge is temporarily unavailable' });
+      }
+
+      // 候補外のid・重複を黙って除外し、3件で切り詰める
+      const seen = new Set<number>();
+      const acceptedIds: number[] = [];
+      const reasonById = new Map<number, string>();
+      let droppedCount = 0;
+      for (const item of suggestion.items) {
+        if (!candidateIds.has(item.recipeId) || seen.has(item.recipeId)) {
+          droppedCount++;
+          continue;
+        }
+        seen.add(item.recipeId);
+        acceptedIds.push(item.recipeId);
+        reasonById.set(item.recipeId, item.reason.slice(0, CONCIERGE_REASON_MAX));
+        if (acceptedIds.length >= CONCIERGE_ITEM_LIMIT) break;
+      }
+
+      if (droppedCount > 0) {
+        console.warn('Concierge dropped items (hallucinated or duplicate ids)', {
+          droppedCount,
+          totalItems: suggestion.items.length,
+        });
+      }
+
+      // ログ: 入力本文は出さず、件数とトークン情報だけ出す
+      console.info('Concierge call', {
+        candidateCount: candidates.length,
+        favoriteCount: favoriteHints.length,
+        returned: acceptedIds.length,
+        dropped: droppedCount,
+        inputTokens: suggestion.usage?.inputTokens,
+        outputTokens: suggestion.usage?.outputTokens,
+        latencyMs: suggestion.usage?.latencyMs,
+      });
+
+      // 採用id順に対応するレシピを取り出してserializeする
+      const byId = new Map(allRecipes.map((r) => [r.id, r]));
+      const items = acceptedIds
+        .map((id) => byId.get(id))
+        .filter((r): r is NonNullable<typeof r> => r !== undefined)
+        .map((r) => ({
+          recipe: serializeRecipe(r),
+          reason: reasonById.get(r.id) ?? '',
+        }));
+
+      res.json({
+        items,
+        message: suggestion.message.slice(0, CONCIERGE_MESSAGE_MAX),
+      });
+    } catch (error) {
+      console.error('Error in /api/concierge:', error);
       res.status(500).json({ error: 'Internal server error' });
     }
   });

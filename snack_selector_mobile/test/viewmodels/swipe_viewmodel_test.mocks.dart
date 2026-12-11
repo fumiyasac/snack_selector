@@ -4,14 +4,15 @@
 // Do not manually edit this file.
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
-import 'dart:async' as _i6;
+import 'dart:async' as _i7;
 
 import 'package:mockito/mockito.dart' as _i1;
-import 'package:mockito/src/dummies.dart' as _i5;
+import 'package:mockito/src/dummies.dart' as _i6;
+import 'package:snack_selector_mobile/models/concierge_response.dart' as _i4;
 import 'package:snack_selector_mobile/models/recipes_response.dart' as _i2;
 import 'package:snack_selector_mobile/models/snack_recipe.dart' as _i3;
 import 'package:snack_selector_mobile/repositories/snack_recipe_repository.dart'
-    as _i4;
+    as _i5;
 
 // ignore_for_file: type=lint
 // ignore_for_file: avoid_redundant_argument_values
@@ -40,11 +41,17 @@ class _FakeSnackRecipe_1 extends _i1.SmartFake implements _i3.SnackRecipe {
     : super(parent, parentInvocation);
 }
 
+class _FakeConciergeResponse_2 extends _i1.SmartFake
+    implements _i4.ConciergeResponse {
+  _FakeConciergeResponse_2(Object parent, Invocation parentInvocation)
+    : super(parent, parentInvocation);
+}
+
 /// A class which mocks [SnackRecipeRepository].
 ///
 /// See the documentation for Mockito's code generation for more information.
 class MockSnackRecipeRepository extends _i1.Mock
-    implements _i4.SnackRecipeRepository {
+    implements _i5.SnackRecipeRepository {
   MockSnackRecipeRepository() {
     _i1.throwOnMissingStub(this);
   }
@@ -53,7 +60,7 @@ class MockSnackRecipeRepository extends _i1.Mock
   String get baseUrl =>
       (super.noSuchMethod(
             Invocation.getter(#baseUrl),
-            returnValue: _i5.dummyValue<String>(
+            returnValue: _i6.dummyValue<String>(
               this,
               Invocation.getter(#baseUrl),
             ),
@@ -61,7 +68,7 @@ class MockSnackRecipeRepository extends _i1.Mock
           as String);
 
   @override
-  _i6.Future<_i2.RecipesResponse> getRecipes({
+  _i7.Future<_i2.RecipesResponse> getRecipes({
     int? page = 1,
     int? limit = 10,
     String? category,
@@ -74,7 +81,7 @@ class MockSnackRecipeRepository extends _i1.Mock
               #category: category,
               #difficulty: difficulty,
             }),
-            returnValue: _i6.Future<_i2.RecipesResponse>.value(
+            returnValue: _i7.Future<_i2.RecipesResponse>.value(
               _FakeRecipesResponse_0(
                 this,
                 Invocation.method(#getRecipes, [], {
@@ -86,20 +93,20 @@ class MockSnackRecipeRepository extends _i1.Mock
               ),
             ),
           )
-          as _i6.Future<_i2.RecipesResponse>);
+          as _i7.Future<_i2.RecipesResponse>);
 
   @override
-  _i6.Future<_i3.SnackRecipe> getRecipeById(int? id) =>
+  _i7.Future<_i3.SnackRecipe> getRecipeById(int? id) =>
       (super.noSuchMethod(
             Invocation.method(#getRecipeById, [id]),
-            returnValue: _i6.Future<_i3.SnackRecipe>.value(
+            returnValue: _i7.Future<_i3.SnackRecipe>.value(
               _FakeSnackRecipe_1(this, Invocation.method(#getRecipeById, [id])),
             ),
           )
-          as _i6.Future<_i3.SnackRecipe>);
+          as _i7.Future<_i3.SnackRecipe>);
 
   @override
-  _i6.Future<void> saveSwipe({
+  _i7.Future<void> saveSwipe({
     required int? recipeId,
     required String? userId,
     required bool? liked,
@@ -110,26 +117,48 @@ class MockSnackRecipeRepository extends _i1.Mock
               #userId: userId,
               #liked: liked,
             }),
-            returnValue: _i6.Future<void>.value(),
-            returnValueForMissingStub: _i6.Future<void>.value(),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
           )
-          as _i6.Future<void>);
+          as _i7.Future<void>);
 
   @override
-  _i6.Future<List<_i3.SnackRecipe>> getFavorites(String? userId) =>
+  _i7.Future<List<_i3.SnackRecipe>> getFavorites(String? userId) =>
       (super.noSuchMethod(
             Invocation.method(#getFavorites, [userId]),
-            returnValue: _i6.Future<List<_i3.SnackRecipe>>.value(
+            returnValue: _i7.Future<List<_i3.SnackRecipe>>.value(
               <_i3.SnackRecipe>[],
             ),
           )
-          as _i6.Future<List<_i3.SnackRecipe>>);
+          as _i7.Future<List<_i3.SnackRecipe>>);
 
   @override
-  _i6.Future<List<String>> getCategories() =>
+  _i7.Future<_i4.ConciergeResponse> askConcierge({
+    required String? userId,
+    required String? query,
+  }) =>
+      (super.noSuchMethod(
+            Invocation.method(#askConcierge, [], {
+              #userId: userId,
+              #query: query,
+            }),
+            returnValue: _i7.Future<_i4.ConciergeResponse>.value(
+              _FakeConciergeResponse_2(
+                this,
+                Invocation.method(#askConcierge, [], {
+                  #userId: userId,
+                  #query: query,
+                }),
+              ),
+            ),
+          )
+          as _i7.Future<_i4.ConciergeResponse>);
+
+  @override
+  _i7.Future<List<String>> getCategories() =>
       (super.noSuchMethod(
             Invocation.method(#getCategories, []),
-            returnValue: _i6.Future<List<String>>.value(<String>[]),
+            returnValue: _i7.Future<List<String>>.value(<String>[]),
           )
-          as _i6.Future<List<String>>);
+          as _i7.Future<List<String>>);
 }
