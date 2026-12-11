@@ -1,0 +1,45 @@
+name: mobile
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'snack_selector_mobile/**'
+      - '.github/workflows/mobile.yml'
+  pull_request:
+    paths:
+      - 'snack_selector_mobile/**'
+      - '.github/workflows/mobile.yml'
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: snack_selector_mobile
+    steps:
+      - uses: actions/checkout@v4
+
+      # Flutterバージョンの根拠:
+      # snack_selector_mobile/pubspec.yaml の environment.sdk が ^3.10.4 を要求するため、
+      # これを満たす最新stableを明示的に固定する (Flutter 3.50.0 は Dart 3.10.4 を同梱)。
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.0'
+          channel: 'stable'
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Generate code (mockito, riverpod_generator)
+        run: dart run build_runner build --delete-conflicting-outputs
+
+      - name: Analyze
+        # Flutter 3.47で `package:flutter/material.dart` が非推奨になり、
+        # 全import書き換えが必要かつ挙動変更を伴うためinfoは落とさない運用とする。
+        # warning/error は引き続き失敗させる。
+        run: flutter analyze --no-fatal-infos
+
+      - name: Test
+        run: flutter test
