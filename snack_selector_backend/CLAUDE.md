@@ -12,6 +12,7 @@ npm run typecheck   # tsc --noEmit (src/ と test/ 両方を対象)
 npm run lint        # ESLint
 npm run format      # Prettier (書き込み)
 npm test            # Vitest (test/**/*.test.ts)
+npm run eval:concierge  # AIコンシェルジュの手動eval (ANTHROPIC_API_KEY が無ければスキップ)
 npm run prisma:generate
 npm run prisma:migrate
 npm run prisma:seed
@@ -31,3 +32,6 @@ npm run prisma:seed
 - ルートハンドラの `catch` では500を返して `console.error` でログを吐く既存パターンを守る。
 - Prismaスキーマを変える場合は、`prisma/migrations/` に新しいmigrationを追加する。
   既存migrationの編集は絶対にしない。
+- コンシェルジュ関連の設計は `src/concierge/` を参照 (LLM をインターフェースで隠す、
+  候補外の id を除外する、テストで実 API を呼ばない)。詳細はルート CLAUDE.md の
+  「AI コンシェルジュの設計方針」セクションを読むこと。
