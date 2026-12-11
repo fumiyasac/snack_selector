@@ -7,7 +7,6 @@ import 'package:snack_selector_mobile/models/recipes_response.dart';
 import 'package:snack_selector_mobile/models/snack_recipe.dart';
 import 'package:snack_selector_mobile/providers/providers.dart';
 import 'package:snack_selector_mobile/repositories/snack_recipe_repository.dart';
-import 'package:snack_selector_mobile/viewmodels/favorites_viewmodel.dart';
 import 'package:snack_selector_mobile/viewmodels/swipe_viewmodel.dart';
 
 import '_fixtures.dart';
@@ -208,6 +207,3 @@ void main() {
     });
   });
 }
-
-// favoritesViewModelProviderのrefを呼ぶがここでは参照のみに留める。
-void _ensureFavoritesProvider() => favoritesViewModelProvider;

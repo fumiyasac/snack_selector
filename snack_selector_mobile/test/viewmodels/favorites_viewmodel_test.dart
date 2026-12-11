@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
-import 'package:snack_selector_mobile/models/snack_recipe.dart';
 import 'package:snack_selector_mobile/providers/providers.dart';
 import 'package:snack_selector_mobile/repositories/snack_recipe_repository.dart';
 import 'package:snack_selector_mobile/viewmodels/favorites_viewmodel.dart';
@@ -79,7 +78,4 @@ void main() {
     final state = container.read(favoritesViewModelProvider);
     expect(state.favorites, hasLength(2));
   });
-
-  // ignore: unused_element
-  void _unused() => SnackRecipe;
 }
