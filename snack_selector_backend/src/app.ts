@@ -70,7 +70,11 @@ export function createApp(prisma: PrismaClient): Express {
   // レシピ詳細取得
   app.get('/api/recipes/:id', async (req: Request, res: Response) => {
     try {
-      const id = parseInt(req.params.id);
+      // parseIntは "1abc" を 1 として解釈するため、正の整数であることを厳密に判定する
+      if (!/^[1-9]\d*$/.test(req.params.id)) {
+        return res.status(400).json({ error: 'Invalid recipe id' });
+      }
+      const id = parseInt(req.params.id, 10);
       const recipe = await prisma.snackRecipe.findUnique({
         where: { id },
       });

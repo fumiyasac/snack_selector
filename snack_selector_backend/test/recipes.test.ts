@@ -123,15 +123,14 @@ describe('GET /api/recipes/:id', () => {
     expect(res.body).toEqual({ error: 'Recipe not found' });
   });
 
-  // TODO(phase1): 数値でないidを渡すとparseIntがNaNになり、
-  // Prismaが引数型エラーで例外→500になる。400を返すべき。
-  it('数値でないidで500になること（既知の不具合）', async () => {
-    prisma.snackRecipe.findUnique.mockImplementation(() => {
-      throw new Error('invalid id');
-    });
+  it.each(['abc', '1.5', '0', '-1', '1abc'])(
+    'idが正の整数でない (%s) 場合400を返すこと',
+    async (id) => {
+      const res = await request(app).get(`/api/recipes/${id}`);
 
-    const res = await request(app).get('/api/recipes/abc');
-
-    expect(res.status).toBe(500);
-  });
+      expect(res.status).toBe(400);
+      expect(res.body).toEqual({ error: 'Invalid recipe id' });
+      expect(prisma.snackRecipe.findUnique).not.toHaveBeenCalled();
+    }
+  );
 });
