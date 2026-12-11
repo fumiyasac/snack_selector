@@ -25,6 +25,19 @@ class _SwipeScreenState extends ConsumerState<SwipeScreen> {
     final state = ref.watch(swipeViewModelProvider);
     final viewModel = ref.read(swipeViewModelProvider.notifier);
 
+    // スワイプ保存の失敗を一度だけSnackBarで通知してクリアする
+    ref.listen<SwipeState>(swipeViewModelProvider, (previous, next) {
+      final newError = next.swipeSaveError;
+      if (newError != null && previous?.swipeSaveError != newError) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(content: Text('スワイプの保存に失敗しました: $newError')),
+          );
+        viewModel.clearSwipeSaveError();
+      }
+    });
+
     return Scaffold(
       appBar: AppBar(
         title: const Row(

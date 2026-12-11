@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/mockito.dart';
 import 'package:snack_selector_mobile/models/recipes_response.dart';
 import 'package:snack_selector_mobile/providers/providers.dart';
+import 'package:snack_selector_mobile/viewmodels/swipe_viewmodel.dart';
 import 'package:snack_selector_mobile/views/swipe_screen.dart';
 
 import '../viewmodels/_fixtures.dart';
@@ -92,5 +93,51 @@ void main() {
     await tester.pump(const Duration(milliseconds: 10));
 
     expect(find.text('今日のおやつを選ぼう!'), findsOneWidget);
+  });
+
+  testWidgets('swipeSaveErrorが入るとSnackBarが出てクリアされること', (tester) async {
+    when(repo.getRecipes(
+      page: anyNamed('page'),
+      limit: anyNamed('limit'),
+      category: anyNamed('category'),
+      difficulty: anyNamed('difficulty'),
+    )).thenAnswer((_) async => RecipesResponse(
+          recipes: [
+            fixtureRecipe(id: 1),
+            fixtureRecipe(id: 2),
+            fixtureRecipe(id: 3),
+          ],
+          pagination: fixturePagination(hasMore: false),
+        ));
+    when(repo.saveSwipe(
+      recipeId: anyNamed('recipeId'),
+      userId: anyNamed('userId'),
+      liked: anyNamed('liked'),
+    )).thenAnswer((_) async => throw Exception('net-fail'));
+
+    final container = ProviderContainer(overrides: [
+      snackRecipeRepositoryProvider.overrideWithValue(repo),
+      userIdProvider.overrideWithValue('test-user-id'),
+    ]);
+    addTearDown(container.dispose);
+
+    await tester.pumpWidget(UncontrolledProviderScope(
+      container: container,
+      child: const MaterialApp(home: SwipeScreen()),
+    ));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 10));
+
+    // ViewModel経由で直接スワイプ発火 (CardSwiperをtapで操作するより安定)
+    await container.read(swipeViewModelProvider.notifier).onSwipeLeft(1);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 10));
+
+    expect(find.textContaining('スワイプの保存に失敗しました'), findsOneWidget);
+    // listenerがクリアを呼ぶのでViewModel側はnullに戻っている
+    expect(
+      container.read(swipeViewModelProvider).swipeSaveError,
+      isNull,
+    );
   });
 }
