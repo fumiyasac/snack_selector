@@ -1,8 +1,22 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:http/http.dart' as http;
+import '../models/concierge_response.dart';
 import '../models/snack_recipe.dart';
 import '../models/recipes_response.dart';
+
+// askConcierge のステータスを判別可能にする専用例外。
+// UI側ではstatusCodeを見てメッセージを出し分ける。
+class ConciergeApiException implements Exception {
+  final int? statusCode;
+  final String message;
+
+  ConciergeApiException({required this.statusCode, required this.message});
+
+  @override
+  String toString() => 'ConciergeApiException($statusCode): $message';
+}
 
 class SnackRecipeRepository {
   final String baseUrl;
@@ -98,6 +112,38 @@ class SnackRecipeRepository {
       }
     } catch (e) {
       throw Exception('Failed to load favorites: $e');
+    }
+  }
+
+  // AIコンシェルジュ呼び出し。タイムアウト20秒。
+  // 2xx以外は ConciergeApiException を投げるので、呼び出し側で statusCode を見て処理する。
+  Future<ConciergeResponse> askConcierge({
+    required String userId,
+    required String query,
+  }) async {
+    try {
+      final response = await http
+          .post(
+            Uri.parse('$baseUrl/concierge'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({'userId': userId, 'query': query}),
+          )
+          .timeout(const Duration(seconds: 20));
+
+      if (response.statusCode == 200) {
+        final json = jsonDecode(response.body) as Map<String, dynamic>;
+        return ConciergeResponse.fromJson(json);
+      }
+      throw ConciergeApiException(
+        statusCode: response.statusCode,
+        message: 'HTTP ${response.statusCode}',
+      );
+    } on ConciergeApiException {
+      rethrow;
+    } on TimeoutException {
+      throw ConciergeApiException(statusCode: null, message: 'timeout');
+    } catch (e) {
+      throw ConciergeApiException(statusCode: null, message: e.toString());
     }
   }
 

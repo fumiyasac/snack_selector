@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'concierge_screen.dart';
 import 'recipe_list_screen.dart';
 import 'swipe_screen.dart';
 import 'favorites_screen.dart';
@@ -17,6 +18,7 @@ class _HomeScreenState extends State<HomeScreen> {
     RecipeListScreen(),
     SwipeScreen(),
     FavoritesScreen(),
+    ConciergeScreen(),
   ];
 
   @override
@@ -33,6 +35,7 @@ class _HomeScreenState extends State<HomeScreen> {
             _currentIndex = index;
           });
         },
+        type: BottomNavigationBarType.fixed,
         backgroundColor: Colors.white,
         selectedItemColor: const Color(0xFF4E342E),
         unselectedItemColor: const Color(0xFF9E9E9E),
@@ -51,6 +54,11 @@ class _HomeScreenState extends State<HomeScreen> {
             icon: Icon(Icons.favorite_border),
             activeIcon: Icon(Icons.favorite),
             label: 'お気に入り',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.auto_awesome_outlined),
+            activeIcon: Icon(Icons.auto_awesome),
+            label: 'AIに相談',
           ),
         ],
       ),
