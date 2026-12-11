@@ -121,28 +121,25 @@ dart run build_runner build --delete-conflicting-outputs
   テストが落ちたら原因を調査すること。
 - 挙動を変える修正を勝手に入れること。挙動変更が必要な場合は手を止めて相談する。
 
-## 既知の課題 (フェーズ1で対応予定)
+## API 仕様の抜粋
 
-いずれも「TODO(phase1)」コメントでテストに固定されているため、本体コードを修正したら
-対応するテストも合わせて更新する必要がある。
+ここには規約や挙動のうち、エンドポイント定義からは読み取りにくいものだけを書く。
+詳細は `snack_selector_backend/src/app.ts` を見ること。
 
-### Mobile
+- `GET /api/recipes`
+  - `limit` は 1〜50 (`MAX_LIMIT`) の範囲に正規化する。範囲外は補正値 (下限時はデフォルト10) を使う。
+  - `page` も 1 以上に正規化する。
+  - `pagination.limit` / `pagination.page` には補正後の値が入る。
+- `GET /api/recipes/:id`
+  - `id` は 1 以上の整数のみ受け付け、`"1abc"` などは 400 (`Invalid recipe id`) を返す。
+- `POST /api/swipes`
+  - `recipeId`: 正の整数 (数値リテラル)、`userId`: 1〜64文字、`liked`: boolean。満たさなければ 400。
+  - 対象レシピが存在しない場合は 404。
+- `GET /api/favorites/:userId`
+  - お気に入りの定義は「レシピごとに**最新のスワイプ**が `liked: true` であるもの」。
+    重複は排除し、like→dislike のレシピは含めない。並び順は最新 like 日時の降順。
 
-- `userIdProvider` がアプリ起動のたびに新しいUUIDを生成する (`lib/providers/providers.dart`)。
-  永続化してユーザーを一意に識別できるようにする。
-- スワイプ保存が失敗すると `currentIndex` が進まず、画面全体がエラー表示に切り替わる
-  (`lib/viewmodels/swipe_viewmodel.dart`)。保存失敗時の方針を再設計する。
-- `RecipeListViewModel.loadMore` で初期ロード時の `category` / `difficulty` が引き継がれない
-  (`lib/viewmodels/recipe_list_viewmodel.dart`)。フィルタ状態を保持する。
-
-### Backend
-
-- 数値でない `id` を `/api/recipes/:id` に渡すとPrismaで例外→500になる。400を返すべき。
-- `/api/recipes` の `limit` に上限がなく、巨大な値を渡せる。
-- `/api/favorites/:userId` で同じrecipeに複数回likedすると重複し、
-  また `snackRecipe.findMany` の `id: { in: [...] }` はswipeの時系列順を保たない。
-
-### その他
+## 既知の課題 (フェーズ2以降)
 
 - `pubspec.yaml` の `riverpod_annotation` は現在未使用。
   現行コードは手書きの `NotifierProvider` スタイルで統一されているため、
@@ -150,3 +147,12 @@ dart run build_runner build --delete-conflicting-outputs
 - `flutter analyze` で `package:flutter/material.dart` の `deprecated_member_use` (info) が
   複数件出る。Flutter 3.47で `material_ui` に置き換えが推奨されているが、
   全importの書き換えが必要かつ挙動変更を伴うため未着手。
+- `SnackRecipeRepository` のコンストラクタが `Platform.isAndroid` を参照しており、
+  Web (`dart:io` 非対応) では動かない。`baseUrl` 決定の抽象化が必要。
+- 一覧画面にはフィルタ UI が無く、`RecipeListViewModel` の `category`/`difficulty` を
+  実際に切り替える手段が存在しない。フィルタ UI の追加 or 当該フィールドの削除を検討。
+- `/api/favorites/:userId` は全スワイプを取得してアプリ側で畳み込むため、
+  スワイプ件数が増えるとメモリ使用量が線形に伸びる。
+  レシピ毎に最新のみを取るSQLに書き換える余地あり (ただしPrisma上で扱いづらい)。
+- `/api/swipes` はレシピ存在チェックで `snackRecipe.findUnique` を追加で1クエリ発行する。
+  create時の外部キー違反で代替する余地があるが、現状は可読性優先で明示チェックとした。
