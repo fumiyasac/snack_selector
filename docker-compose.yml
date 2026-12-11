@@ -29,6 +29,9 @@ services:
     environment:
       DATABASE_URL: mysql://root:rootpassword@mysql:3306/snack_db
       PORT: 3000
+      # AIコンシェルジュ用。未設定なら /api/concierge は 503 を返す。
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-}
     depends_on:
       mysql:
         condition: service_healthy
