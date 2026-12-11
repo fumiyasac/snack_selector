@@ -110,10 +110,8 @@ void main() {
           .called(1);
     });
 
-    // TODO(phase1): saveSwipe失敗時にcurrentIndexが進まずerrorが残る挙動は
-    // 実機でも画面全体がエラー表示に切り替わる原因になっており修正したい。
-    // 現状の挙動をそのまま固定する。
-    test('保存失敗時: currentIndexが進まずerrorがセットされること（既知の不具合）', () async {
+    test('保存失敗時: currentIndexは進み、likedRecipeIdsには追加されず、swipeSaveErrorがセットされること',
+        () async {
       final response = RecipesResponse(
         recipes: [fixtureRecipe(id: 10), fixtureRecipe(id: 11)],
         pagination: fixturePagination(hasMore: false),
@@ -139,9 +137,71 @@ void main() {
       await vm.onSwipeRight(10);
 
       final state = container.read(swipeViewModelProvider);
-      expect(state.currentIndex, 0);
+      expect(state.currentIndex, 1);
       expect(state.likedRecipeIds, isEmpty);
-      expect(state.error, contains('save-failed'));
+      expect(state.error, isNull);
+      expect(state.swipeSaveError, contains('save-failed'));
+    });
+
+    test('clearSwipeSaveError: swipeSaveErrorをnullに戻すこと', () async {
+      when(repo.getRecipes(
+        page: anyNamed('page'),
+        limit: anyNamed('limit'),
+        category: anyNamed('category'),
+        difficulty: anyNamed('difficulty'),
+      )).thenAnswer((_) async => RecipesResponse(
+            recipes: [fixtureRecipe(id: 10)],
+            pagination: fixturePagination(hasMore: false),
+          ));
+      when(repo.saveSwipe(
+        recipeId: anyNamed('recipeId'),
+        userId: anyNamed('userId'),
+        liked: anyNamed('liked'),
+      )).thenAnswer((_) async => throw Exception('save-failed'));
+
+      final container = makeContainer();
+      addTearDown(container.dispose);
+
+      final vm = container.read(swipeViewModelProvider.notifier);
+      await pumpEventQueue();
+      await vm.onSwipeRight(10);
+
+      expect(container.read(swipeViewModelProvider).swipeSaveError, isNotNull);
+      vm.clearSwipeSaveError();
+      expect(container.read(swipeViewModelProvider).swipeSaveError, isNull);
+    });
+  });
+
+  group('SwipeViewModel 左スワイプ', () {
+    test('保存失敗時: currentIndexは進みswipeSaveErrorがセットされること',
+        () async {
+      when(repo.getRecipes(
+        page: anyNamed('page'),
+        limit: anyNamed('limit'),
+        category: anyNamed('category'),
+        difficulty: anyNamed('difficulty'),
+      )).thenAnswer((_) async => RecipesResponse(
+            recipes: [fixtureRecipe(id: 10), fixtureRecipe(id: 11)],
+            pagination: fixturePagination(hasMore: false),
+          ));
+      when(repo.saveSwipe(
+        recipeId: anyNamed('recipeId'),
+        userId: anyNamed('userId'),
+        liked: anyNamed('liked'),
+      )).thenAnswer((_) async => throw Exception('left-fail'));
+
+      final container = makeContainer();
+      addTearDown(container.dispose);
+
+      final vm = container.read(swipeViewModelProvider.notifier);
+      await pumpEventQueue();
+
+      await vm.onSwipeLeft(10);
+
+      final state = container.read(swipeViewModelProvider);
+      expect(state.currentIndex, 1);
+      expect(state.error, isNull);
+      expect(state.swipeSaveError, contains('left-fail'));
     });
   });
 

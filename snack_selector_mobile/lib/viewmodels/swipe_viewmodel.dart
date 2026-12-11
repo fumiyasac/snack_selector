@@ -11,6 +11,8 @@ class SwipeState {
   final bool isLoading;
   final bool isLoadingMore;
   final String? error;
+  // スワイプ保存の一時的な失敗。View側で一度表示したらclearSwipeSaveError()でクリアする。
+  final String? swipeSaveError;
   final List<int> likedRecipeIds;
   final Pagination? pagination;
 
@@ -20,6 +22,7 @@ class SwipeState {
     this.isLoading = false,
     this.isLoadingMore = false,
     this.error,
+    this.swipeSaveError,
     this.likedRecipeIds = const [],
     this.pagination,
   });
@@ -30,6 +33,7 @@ class SwipeState {
     bool? isLoading,
     bool? isLoadingMore,
     String? error,
+    String? swipeSaveError,
     List<int>? likedRecipeIds,
     Pagination? pagination,
   }) {
@@ -39,6 +43,7 @@ class SwipeState {
       isLoading: isLoading ?? this.isLoading,
       isLoadingMore: isLoadingMore ?? this.isLoadingMore,
       error: error,
+      swipeSaveError: swipeSaveError,
       likedRecipeIds: likedRecipeIds ?? this.likedRecipeIds,
       pagination: pagination ?? this.pagination,
     );
@@ -87,6 +92,8 @@ class SwipeViewModel extends Notifier<SwipeState> {
   }
 
   Future<void> onSwipeLeft(int recipeId) async {
+    // カードUIと状態を一致させるため、保存の成否にかかわらず先にインデックスを進める。
+    _moveToNext();
     try {
       final repository = ref.read(snackRecipeRepositoryProvider);
       final userId = ref.read(userIdProvider);
@@ -95,13 +102,14 @@ class SwipeViewModel extends Notifier<SwipeState> {
         userId: userId,
         liked: false,
       );
-      _moveToNext();
     } catch (e) {
-      state = state.copyWith(error: e.toString());
+      // 画面全体のエラーではなく、一度だけ表示する通知として扱う
+      state = state.copyWith(swipeSaveError: e.toString());
     }
   }
 
   Future<void> onSwipeRight(int recipeId) async {
+    _moveToNext();
     try {
       final repository = ref.read(snackRecipeRepositoryProvider);
       final userId = ref.read(userIdProvider);
@@ -114,10 +122,15 @@ class SwipeViewModel extends Notifier<SwipeState> {
         likedRecipeIds: [...state.likedRecipeIds, recipeId],
       );
       ref.invalidate(favoritesViewModelProvider);
-      _moveToNext();
     } catch (e) {
-      state = state.copyWith(error: e.toString());
+      // 失敗時は likedRecipeIds に追加せず、favoritesもinvalidateしない。
+      state = state.copyWith(swipeSaveError: e.toString());
     }
+  }
+
+  // View側でSnackBar表示後に呼んでクリアする
+  void clearSwipeSaveError() {
+    state = state.copyWith(swipeSaveError: null);
   }
 
   void _moveToNext() {

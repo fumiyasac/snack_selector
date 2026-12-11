@@ -80,17 +80,48 @@ describe('GET /api/recipes', () => {
     expect(res.body).toEqual({ error: 'Internal server error' });
   });
 
-  // TODO(phase1): limitに上限が無く、巨大な値を渡すとDBに大量取得リクエストが飛ぶ。
-  // 現状の挙動はlimitをそのまま透過する。
-  it('巨大なlimitもそのまま透過すること（既知の課題）', async () => {
+  it('limitが上限(50)を超えた場合は50に丸めてレスポンスにも反映されること', async () => {
     prisma.snackRecipe.findMany.mockResolvedValue([]);
     prisma.snackRecipe.count.mockResolvedValue(0);
 
-    await request(app).get('/api/recipes').query({ limit: 100000 });
+    const res = await request(app).get('/api/recipes').query({ limit: 100000 });
 
     expect(prisma.snackRecipe.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ take: 100000 })
+      expect.objectContaining({ take: 50 })
     );
+    expect(res.body.pagination.limit).toBe(50);
+  });
+
+  it.each([
+    { input: '0', expected: 10 },
+    { input: '-5', expected: 10 },
+    { input: 'abc', expected: 10 },
+  ])('不正なlimit($input)はデフォルト10に戻ること', async ({ input, expected }) => {
+    prisma.snackRecipe.findMany.mockResolvedValue([]);
+    prisma.snackRecipe.count.mockResolvedValue(0);
+
+    const res = await request(app).get('/api/recipes').query({ limit: input });
+
+    expect(prisma.snackRecipe.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ take: expected })
+    );
+    expect(res.body.pagination.limit).toBe(expected);
+  });
+
+  it.each([
+    { input: '0', expected: 1 },
+    { input: '-3', expected: 1 },
+    { input: 'xyz', expected: 1 },
+  ])('不正なpage($input)は1に戻ること', async ({ input, expected }) => {
+    prisma.snackRecipe.findMany.mockResolvedValue([]);
+    prisma.snackRecipe.count.mockResolvedValue(0);
+
+    const res = await request(app).get('/api/recipes').query({ page: input });
+
+    expect(prisma.snackRecipe.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ skip: 0 })
+    );
+    expect(res.body.pagination.page).toBe(expected);
   });
 });
 
@@ -123,15 +154,14 @@ describe('GET /api/recipes/:id', () => {
     expect(res.body).toEqual({ error: 'Recipe not found' });
   });
 
-  // TODO(phase1): 数値でないidを渡すとparseIntがNaNになり、
-  // Prismaが引数型エラーで例外→500になる。400を返すべき。
-  it('数値でないidで500になること（既知の不具合）', async () => {
-    prisma.snackRecipe.findUnique.mockImplementation(() => {
-      throw new Error('invalid id');
-    });
+  it.each(['abc', '1.5', '0', '-1', '1abc'])(
+    'idが正の整数でない (%s) 場合400を返すこと',
+    async (id) => {
+      const res = await request(app).get(`/api/recipes/${id}`);
 
-    const res = await request(app).get('/api/recipes/abc');
-
-    expect(res.status).toBe(500);
-  });
+      expect(res.status).toBe(400);
+      expect(res.body).toEqual({ error: 'Invalid recipe id' });
+      expect(prisma.snackRecipe.findUnique).not.toHaveBeenCalled();
+    }
+  );
 });

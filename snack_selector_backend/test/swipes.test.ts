@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import request from 'supertest';
 import type { Express } from 'express';
-import { setup, PrismaMock } from './helpers';
+import { setup, fixtureRecipeRow, PrismaMock } from './helpers';
 
 describe('POST /api/swipes', () => {
   let app: Express;
@@ -11,6 +11,8 @@ describe('POST /api/swipes', () => {
     const ctx = setup();
     app = ctx.app;
     prisma = ctx.prisma;
+    // レシピ存在チェックで使うため、デフォルトでは存在する想定にしておく
+    prisma.snackRecipe.findUnique.mockResolvedValue(fixtureRecipeRow({ id: 10 }));
   });
 
   it('正常系: 200で作成したswipeを返すこと', async () => {
@@ -62,10 +64,40 @@ describe('POST /api/swipes', () => {
     expect(prisma.userSwipe.create).not.toHaveBeenCalled();
   });
 
+  it.each([
+    { recipeId: '10', label: '文字列' },
+    { recipeId: 1.5, label: '小数' },
+    { recipeId: 0, label: '0' },
+    { recipeId: -1, label: '負の数' },
+  ])('recipeIdが正の整数でない ($label) 場合400を返すこと', async ({ recipeId }) => {
+    const res = await request(app)
+      .post('/api/swipes')
+      .send({ recipeId, userId: 'u1', liked: true });
+
+    expect(res.status).toBe(400);
+    expect(prisma.userSwipe.create).not.toHaveBeenCalled();
+  });
+
   it('userIdが欠落している場合400を返すこと', async () => {
     const res = await request(app)
       .post('/api/swipes')
       .send({ recipeId: 10, liked: true });
+
+    expect(res.status).toBe(400);
+  });
+
+  it('userIdが空文字の場合400を返すこと', async () => {
+    const res = await request(app)
+      .post('/api/swipes')
+      .send({ recipeId: 10, userId: '', liked: true });
+
+    expect(res.status).toBe(400);
+  });
+
+  it('userIdが64文字を超える場合400を返すこと', async () => {
+    const res = await request(app)
+      .post('/api/swipes')
+      .send({ recipeId: 10, userId: 'a'.repeat(65), liked: true });
 
     expect(res.status).toBe(400);
   });
@@ -76,6 +108,18 @@ describe('POST /api/swipes', () => {
       .send({ recipeId: 10, userId: 'u1', liked: 'yes' });
 
     expect(res.status).toBe(400);
+  });
+
+  it('対象のrecipeが存在しない場合404を返すこと', async () => {
+    prisma.snackRecipe.findUnique.mockResolvedValue(null);
+
+    const res = await request(app)
+      .post('/api/swipes')
+      .send({ recipeId: 999, userId: 'u1', liked: true });
+
+    expect(res.status).toBe(404);
+    expect(res.body).toEqual({ error: 'Recipe not found' });
+    expect(prisma.userSwipe.create).not.toHaveBeenCalled();
   });
 
   it('Prismaが例外を投げた場合500を返すこと', async () => {
