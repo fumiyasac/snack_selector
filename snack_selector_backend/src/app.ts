@@ -2,6 +2,18 @@ import express, { Express, Request, Response } from 'express';
 import cors from 'cors';
 import { PrismaClient } from '@prisma/client';
 
+// /api/recipes の limit に受け付ける最大値
+export const MAX_LIMIT = 50;
+const DEFAULT_LIMIT = 10;
+
+// クエリパラメータを正の整数として解釈する。
+// 1以上の整数でなければnullを返す。parseIntで "1abc" が通ってしまう問題を避ける。
+function parsePositiveInt(value: unknown): number | null {
+  if (typeof value !== 'string') return null;
+  if (!/^[1-9]\d*$/.test(value)) return null;
+  return parseInt(value, 10);
+}
+
 // DBに保存されているレシピの生データをAPIレスポンス用に変換する
 // ingredients/steps: JSON文字列 → 配列
 // tags: カンマ区切り文字列 → 配列
@@ -31,8 +43,11 @@ export function createApp(prisma: PrismaClient): Express {
   // レシピ一覧取得（ページネーション対応）
   app.get('/api/recipes', async (req: Request, res: Response) => {
     try {
-      const page = parseInt(req.query.page as string) || 1;
-      const limit = parseInt(req.query.limit as string) || 10;
+      // page/limitを正規化する。page:1未満や数値でない値は1。
+      // limit:1未満や数値でない値はデフォルト(10)、MAX_LIMIT(50)を超える値は50に丸める。
+      const page = parsePositiveInt(req.query.page) ?? 1;
+      const parsedLimit = parsePositiveInt(req.query.limit);
+      const limit = parsedLimit === null ? DEFAULT_LIMIT : Math.min(parsedLimit, MAX_LIMIT);
       const skip = (page - 1) * limit;
       const category = req.query.category as string | undefined;
       const difficulty = req.query.difficulty as string | undefined;
