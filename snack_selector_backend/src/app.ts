@@ -140,21 +140,47 @@ export function createApp(prisma: PrismaClient): Express {
   });
 
   // ユーザーのお気に入りレシピ取得
+  // お気に入りの定義: レシピごとの「最新のスワイプ」が liked=true であるもの。
+  // like→dislikeとなっているレシピは除外し、重複は排除する。
   app.get('/api/favorites/:userId', async (req: Request, res: Response) => {
     try {
       const userId = req.params.userId;
 
-      const likedSwipes = await prisma.userSwipe.findMany({
-        where: { userId, liked: true },
+      // ユーザーの全スワイプを新しい順で取得
+      const swipes = await prisma.userSwipe.findMany({
+        where: { userId },
         orderBy: { createdAt: 'desc' },
       });
 
-      const recipeIds = likedSwipes.map((swipe) => swipe.recipeId);
-      const recipes = await prisma.snackRecipe.findMany({
-        where: { id: { in: recipeIds } },
-      });
+      // 各レシピについて初めて現れた(=最新の)スワイプだけを残す
+      const latestByRecipe = new Map<number, (typeof swipes)[number]>();
+      for (const swipe of swipes) {
+        if (!latestByRecipe.has(swipe.recipeId)) {
+          latestByRecipe.set(swipe.recipeId, swipe);
+        }
+      }
 
-      res.json(recipes.map(serializeRecipe));
+      // 最新がlikedなレシピIDを時系列順(新しい順)で抽出する
+      const orderedRecipeIds: number[] = [];
+      for (const swipe of latestByRecipe.values()) {
+        if (swipe.liked) orderedRecipeIds.push(swipe.recipeId);
+      }
+
+      if (orderedRecipeIds.length === 0) {
+        return res.json([]);
+      }
+
+      // Prismaの findMany(where: { id: { in: [...] } }) は返り順を保証しないため、
+      // 取得後にorderedRecipeIdsの順でソートし直す
+      const recipes = await prisma.snackRecipe.findMany({
+        where: { id: { in: orderedRecipeIds } },
+      });
+      const byId = new Map(recipes.map((r) => [r.id, r]));
+      const ordered = orderedRecipeIds
+        .map((id) => byId.get(id))
+        .filter((r): r is NonNullable<typeof r> => r !== undefined);
+
+      res.json(ordered.map(serializeRecipe));
     } catch (error) {
       console.error('Error fetching favorites:', error);
       res.status(500).json({ error: 'Internal server error' });
