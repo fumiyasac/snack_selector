@@ -5,11 +5,15 @@ import '../models/snack_recipe.dart';
 class RecipeCard extends StatelessWidget {
   final SnackRecipe recipe;
   final VoidCallback? onTap;
+  // Heroのタグ。IndexedStackで複数タブに同一レシピが同時に居る場合、タブ毎に
+  // 違う接頭辞を渡して衝突を避ける。null時はHero無し。
+  final String? heroTag;
 
   const RecipeCard({
     super.key,
     required this.recipe,
     this.onTap,
+    this.heroTag,
   });
 
   @override
@@ -26,36 +30,41 @@ class RecipeCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // 画像
+            // 画像 (詳細画面の見出し画像とHero遷移で繋ぐ)
             AspectRatio(
               aspectRatio: 3 / 2,
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  CachedNetworkImage(
-                    imageUrl: recipe.imageUrl,
-                    fit: BoxFit.cover,
-                    placeholder: (context, url) => Container(
-                      decoration: const BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [Color(0xFFF5EBE0), Color(0xFFEDE0D4)],
+                  _maybeHero(
+                    // Hero飛行中に画像ロードがチラつかないよう fadeInDuration を短くする。
+                    // 到着先でもキャッシュから即描画されるため、ユーザー体感は滑らか。
+                    child: CachedNetworkImage(
+                      imageUrl: recipe.imageUrl,
+                      fit: BoxFit.cover,
+                      fadeInDuration: const Duration(milliseconds: 120),
+                      placeholder: (context, url) => Container(
+                        decoration: const BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [Color(0xFFF5EBE0), Color(0xFFEDE0D4)],
+                          ),
+                        ),
+                        child: const Center(
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Color(0xFF8D6E63),
+                          ),
                         ),
                       ),
-                      child: const Center(
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
+                      errorWidget: (context, url, error) => Container(
+                        color: const Color(0xFFEFEBE9),
+                        child: const Icon(
+                          Icons.image_not_supported_outlined,
+                          size: 40,
                           color: Color(0xFF8D6E63),
                         ),
-                      ),
-                    ),
-                    errorWidget: (context, url, error) => Container(
-                      color: const Color(0xFFEFEBE9),
-                      child: const Icon(
-                        Icons.image_not_supported_outlined,
-                        size: 40,
-                        color: Color(0xFF8D6E63),
                       ),
                     ),
                   ),
@@ -142,6 +151,12 @@ class RecipeCard extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  // heroTag が指定されていればHeroで包み、無ければそのまま返す。
+  Widget _maybeHero({required Widget child}) {
+    if (heroTag == null) return child;
+    return Hero(tag: heroTag!, child: child);
   }
 
   Widget _buildChip(IconData icon, String label) {

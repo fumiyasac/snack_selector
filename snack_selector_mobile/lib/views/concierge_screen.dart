@@ -152,6 +152,7 @@ class _ConciergeScreenState extends ConsumerState<ConciergeScreen> {
           );
         }
         final item = response.items[index - 1];
+        final heroTag = 'concierge-recipe-${item.recipe.id}';
         return Padding(
           padding: const EdgeInsets.only(bottom: 16),
           child: Column(
@@ -159,11 +160,15 @@ class _ConciergeScreenState extends ConsumerState<ConciergeScreen> {
             children: [
               RecipeCard(
                 recipe: item.recipe,
+                heroTag: heroTag,
                 onTap: () {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (_) => RecipeDetailScreen(recipe: item.recipe),
+                      builder: (_) => RecipeDetailScreen(
+                        recipe: item.recipe,
+                        heroTag: heroTag,
+                      ),
                     ),
                   );
                 },
