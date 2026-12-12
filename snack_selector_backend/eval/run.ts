@@ -11,10 +11,11 @@ import * as path from 'node:path';
 import { AnthropicConciergeLlm } from '../src/concierge/anthropic_llm';
 import type { ConciergeCandidate, RawConciergeSuggestion } from '../src/concierge/types';
 import { snackRecipes } from '../prisma/seed-data';
-import { CASES } from './concierge.cases';
+import { CASES, type CaseCategory } from './concierge.cases';
 
 interface EvalResult {
   name: string;
+  category: CaseCategory;
   query: string;
   pass: boolean;
   reason: string;
@@ -26,12 +27,20 @@ interface EvalResult {
   cacheReadTokens: number | null;
 }
 
+interface CategorySummary {
+  category: CaseCategory;
+  total: number;
+  pass: number;
+  rate: number;
+}
+
 interface EvalReport {
   model: string;
   timestamp: string;
   totalCases: number;
   passCount: number;
   passRate: number;
+  byCategory: CategorySummary[];
   results: EvalResult[];
 }
 
@@ -63,6 +72,22 @@ function buildCandidatesFromSeed(): ConciergeCandidate[] {
   }));
 }
 
+function summarizeByCategory(results: EvalResult[]): CategorySummary[] {
+  const map = new Map<CaseCategory, { total: number; pass: number }>();
+  for (const r of results) {
+    const e = map.get(r.category) ?? { total: 0, pass: 0 };
+    e.total++;
+    if (r.pass) e.pass++;
+    map.set(r.category, e);
+  }
+  return [...map.entries()].map(([category, e]) => ({
+    category,
+    total: e.total,
+    pass: e.pass,
+    rate: e.pass / e.total,
+  }));
+}
+
 function toMarkdown(report: EvalReport): string {
   const lines: string[] = [];
   lines.push(`## Eval 結果 (${report.model})`);
@@ -71,15 +96,31 @@ function toMarkdown(report: EvalReport): string {
     `合格率: **${report.passCount}/${report.totalCases}** (${(report.passRate * 100).toFixed(1)}%) — ${report.timestamp}`
   );
   lines.push('');
-  lines.push('| | ケース | 件数 | レイテンシ(ms) | in/out tokens | 判定理由 |');
-  lines.push('|---|---|---:|---:|---|---|');
+  // カテゴリ別サマリ
+  lines.push('### カテゴリ別');
+  lines.push('');
+  lines.push('| カテゴリ | 合格 | 件数 | 率 |');
+  lines.push('|---|---:|---:|---:|');
+  for (const c of report.byCategory) {
+    lines.push(
+      `| ${c.category} | ${c.pass} | ${c.total} | ${(c.rate * 100).toFixed(0)}% |`
+    );
+  }
+  lines.push('');
+  // ケース詳細
+  lines.push('### ケース別');
+  lines.push('');
+  lines.push('| | カテゴリ | ケース | 件数 | レイテンシ(ms) | in/out tokens | 判定理由 |');
+  lines.push('|---|---|---|---:|---:|---|---|');
   for (const r of report.results) {
     const mark = r.pass ? '✅' : '❌';
     const tokens =
       r.inputTokens !== null ? `${r.inputTokens}/${r.outputTokens}` : '-';
     const latency = r.latencyMs !== null ? String(r.latencyMs) : '-';
     const reason = r.reason.replace(/\|/g, '\\|');
-    lines.push(`| ${mark} | ${r.name} | ${r.accepted} | ${latency} | ${tokens} | ${reason} |`);
+    lines.push(
+      `| ${mark} | ${r.category} | ${r.name} | ${r.accepted} | ${latency} | ${tokens} | ${reason} |`
+    );
   }
   return lines.join('\n');
 }
@@ -120,6 +161,7 @@ async function main() {
       if (verdict.pass) passCount++;
       results.push({
         name: c.name,
+        category: c.category,
         query: c.query,
         pass: verdict.pass,
         reason: verdict.reason,
@@ -131,12 +173,13 @@ async function main() {
         cacheReadTokens: res.usage?.cacheReadTokens ?? null,
       });
       console.log(
-        `${verdict.pass ? '✓' : '✗'} ${c.name} (${res.usage?.latencyMs ?? '?'}ms, ${accepted.length}件): ${verdict.reason}`
+        `${verdict.pass ? '✓' : '✗'} [${c.category}] ${c.name} (${res.usage?.latencyMs ?? '?'}ms, ${accepted.length}件): ${verdict.reason}`
       );
     } catch (err) {
       const msg = (err as Error).message;
       results.push({
         name: c.name,
+        category: c.category,
         query: c.query,
         pass: false,
         reason: `例外: ${msg}`,
@@ -147,13 +190,17 @@ async function main() {
         cacheCreationTokens: null,
         cacheReadTokens: null,
       });
-      console.log(`✗ ${c.name}: 例外 ${msg}`);
+      console.log(`✗ [${c.category}] ${c.name}: 例外 ${msg}`);
     }
   }
 
   const total = CASES.length;
   const rate = passCount / total;
   console.log(`\n合格率: ${passCount}/${total} (${(rate * 100).toFixed(1)}%)`);
+  const byCategory = summarizeByCategory(results);
+  for (const c of byCategory) {
+    console.log(`  ${c.category}: ${c.pass}/${c.total} (${(c.rate * 100).toFixed(0)}%)`);
+  }
 
   const report: EvalReport = {
     model: process.env.ANTHROPIC_MODEL || 'default',
@@ -161,6 +208,7 @@ async function main() {
     totalCases: total,
     passCount,
     passRate: rate,
+    byCategory,
     results,
   };
 
