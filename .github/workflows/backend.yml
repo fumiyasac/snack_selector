@@ -40,3 +40,11 @@ jobs:
 
       - name: Test
         run: npm test
+
+      # Node.js の脆弱性チェック。high 以上のみ落とす。
+      # devDependencies は含めず production ランタイムに影響するものに絞る。
+      # 誤検知や未対応 advisory で CI を止めないよう continue-on-error にし、
+      # サマリーには出す運用とする (PR 作成者が /verify 実行で把握)。
+      - name: Audit (high+ on production deps)
+        continue-on-error: true
+        run: npm audit --audit-level=high --omit=dev

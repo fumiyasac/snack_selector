@@ -1,0 +1,83 @@
+name: eval-concierge
+
+# push / pull_request では絶対に起動しない。手動のみ。
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: 'ANTHROPIC_MODEL (省略時はコード側のデフォルト)'
+        required: false
+        type: string
+        default: ''
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: snack_selector_backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: snack_selector_backend/package-lock.json
+
+      - name: Skip if ANTHROPIC_API_KEY is not set
+        id: guard
+        run: |
+          if [ -z "${{ secrets.ANTHROPIC_API_KEY }}" ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            {
+              echo "## ⚠️ ANTHROPIC_API_KEY 未設定のため eval をスキップしました"
+              echo
+              echo "Secrets に \`ANTHROPIC_API_KEY\` を登録してください。"
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install dependencies
+        if: steps.guard.outputs.skip != 'true'
+        run: npm ci
+
+      - name: Prisma generate
+        if: steps.guard.outputs.skip != 'true'
+        run: npx prisma generate
+
+      - name: Prepare results directory
+        if: steps.guard.outputs.skip != 'true'
+        run: mkdir -p eval/results
+
+      - name: Run eval
+        if: steps.guard.outputs.skip != 'true'
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ANTHROPIC_MODEL: ${{ inputs.model }}
+        run: |
+          STAMP=$(date -u +%Y%m%dT%H%M%SZ)
+          JSON_PATH="eval/results/${STAMP}.json"
+          MD_PATH="eval/results/${STAMP}.md"
+          npm run eval:concierge -- --markdown --json "$JSON_PATH" > "$MD_PATH"
+          echo "JSON_PATH=$JSON_PATH" >> "$GITHUB_ENV"
+          echo "MD_PATH=$MD_PATH" >> "$GITHUB_ENV"
+
+      - name: Append summary
+        if: steps.guard.outputs.skip != 'true'
+        run: |
+          {
+            echo "## Eval 結果"
+            echo
+            # eval 結果の markdown はケース表の前に `合格率: X/Y` 行を含む
+            cat "$MD_PATH"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload JSON artifact
+        if: steps.guard.outputs.skip != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-result
+          path: snack_selector_backend/${{ env.JSON_PATH }}
+          retention-days: 30
