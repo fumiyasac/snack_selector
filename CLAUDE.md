@@ -250,3 +250,7 @@ Claude Code のチャットから `/<name>` で呼び出せる。
   レシピ毎に最新のみを取るSQLに書き換える余地あり (ただしPrisma上で扱いづらい)。
 - `/api/swipes` はレシピ存在チェックで `snackRecipe.findUnique` を追加で1クエリ発行する。
   create時の外部キー違反で代替する余地があるが、現状は可読性優先で明示チェックとした。
+- `npm audit --audit-level=high --omit=dev` に残る 4 件の high 脆弱性
+  (`@prisma/config` / `deepmerge-ts` / `effect` / `prisma`) は全て Prisma 6.x
+  依存で、Prisma 7+ へのメジャーアップグレードが必要。`schema.prisma` と
+  クライアント API に破壊的変更があるため、別フェーズで対応。
