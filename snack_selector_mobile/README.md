@@ -2,6 +2,8 @@
 
 Snack Selector の Flutter クライアント。Riverpod 3 ベースの MVVM 構成。
 
+> プロジェクト全体の概要・スクリーンショット・AI機能の設計・開発フェーズの記録は、**ルート README** を参照してください → [../README.md](../README.md)
+
 ## セットアップ
 
 ```bash
