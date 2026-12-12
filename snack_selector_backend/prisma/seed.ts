@@ -8,7 +8,7 @@ const snackRecipes = [
   {
     name: 'チョコレートチップクッキー',
     description: 'サクサクの食感と濃厚なチョコレートが楽しめる定番クッキーです。',
-    imageUrl: 'https://images.unsplash.com/photo-1558961363-fa8fdf82db35?w=500',
+    imageUrl: '/images/snacks/chocolate-chip-cookies.jpg',
     category: 'クッキー',
     difficulty: '簡単',
     prepTime: 30,
@@ -35,7 +35,7 @@ const snackRecipes = [
   {
     name: '抹茶ガトーショコラ',
     description: '濃厚な抹茶の風味が楽しめる和風ガトーショコラです。',
-    imageUrl: 'https://images.unsplash.com/photo-1571115177098-24ec42ed204d?w=500',
+    imageUrl: '/images/snacks/matcha-gateau-chocolat.jpg',
     category: 'ケーキ',
     difficulty: '普通',
     prepTime: 60,
@@ -60,7 +60,7 @@ const snackRecipes = [
   {
     name: 'フルーツタルト',
     description: '季節のフルーツをたっぷり使った見た目も華やかなタルトです。',
-    imageUrl: 'https://images.unsplash.com/photo-1464349095431-e9a21285b5f3?w=500',
+    imageUrl: '/images/snacks/fruit-tart.jpg',
     category: 'タルト',
     difficulty: '難しい',
     prepTime: 90,
@@ -85,7 +85,7 @@ const snackRecipes = [
   {
     name: 'ティラミス',
     description: 'マスカルポーネチーズとコーヒーの絶妙なハーモニーが楽しめるイタリアンデザートです。',
-    imageUrl: 'https://images.unsplash.com/photo-1571877227200-a0d98ea607e9?w=500',
+    imageUrl: '/images/snacks/tiramisu.jpg',
     category: 'デザート',
     difficulty: '普通',
     prepTime: 45,
@@ -111,7 +111,7 @@ const snackRecipes = [
   {
     name: 'チーズケーキ',
     description: 'しっとりとした食感と濃厚なチーズの味わいが人気のベイクドチーズケーキです。',
-    imageUrl: 'https://images.unsplash.com/photo-1533134242443-d4fd215305ad?w=500',
+    imageUrl: '/images/snacks/baked-cheesecake.jpg',
     category: 'ケーキ',
     difficulty: '普通',
     prepTime: 75,
@@ -138,7 +138,7 @@ const snackRecipes = [
   {
     name: 'マカロン',
     description: 'フランス生まれの可愛らしい見た目と繊細な味わいのお菓子です。',
-    imageUrl: 'https://images.unsplash.com/photo-1569864358642-9d1684040f43?w=500',
+    imageUrl: '/images/snacks/macarons.jpg',
     category: 'クッキー',
     difficulty: '難しい',
     prepTime: 120,
@@ -163,7 +163,7 @@ const snackRecipes = [
   {
     name: 'シュークリーム',
     description: 'サクサクのシュー生地と濃厚なカスタードクリームの組み合わせが絶品です。',
-    imageUrl: 'https://images.unsplash.com/photo-1612201142855-c58e2c6fe885?w=500',
+    imageUrl: '/images/snacks/cream-puffs.jpg',
     category: 'シュー',
     difficulty: '難しい',
     prepTime: 90,
@@ -188,7 +188,7 @@ const snackRecipes = [
   {
     name: 'パンケーキ',
     description: 'ふわふわでしっとりとした食感が楽しめる定番のパンケーキです。',
-    imageUrl: 'https://images.unsplash.com/photo-1567620905732-2d1ec7ab7445?w=500',
+    imageUrl: '/images/snacks/pancakes.jpg',
     category: 'パンケーキ',
     difficulty: '簡単',
     prepTime: 25,
@@ -213,7 +213,7 @@ const snackRecipes = [
   {
     name: 'ブラウニー',
     description: 'チョコレートがたっぷり入った濃厚でしっとりとしたブラウニーです。',
-    imageUrl: 'https://images.unsplash.com/photo-1607920591413-4ec007e70023?w=500',
+    imageUrl: '/images/snacks/walnut-brownies.jpg',
     category: 'ケーキ',
     difficulty: '簡単',
     prepTime: 40,
@@ -239,7 +239,7 @@ const snackRecipes = [
   {
     name: 'スコーン',
     description: 'イギリス伝統のお菓子。外はサクッと中はふんわりとした食感が特徴です。',
-    imageUrl: 'https://images.unsplash.com/photo-1519676867240-f03bc0a17c9a?w=500',
+    imageUrl: '/images/snacks/scones.jpg',
     category: 'スコーン',
     difficulty: '普通',
     prepTime: 35,
@@ -265,7 +265,7 @@ const snackRecipes = [
   {
     name: 'マドレーヌ',
     description: 'バターの香りが豊かなフランスの伝統的な焼き菓子です。',
-    imageUrl: 'https://images.unsplash.com/photo-1587241321921-91a834d82ffc?w=500',
+    imageUrl: '/images/snacks/madeleines.jpg',
     category: 'マドレーヌ',
     difficulty: '簡単',
     prepTime: 35,
@@ -291,7 +291,7 @@ const snackRecipes = [
   {
     name: 'フィナンシェ',
     description: 'アーモンドの香りとバターの風味が豊かな高級焼き菓子です。',
-    imageUrl: 'https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=500',
+    imageUrl: '/images/snacks/financiers.jpg',
     category: 'フィナンシェ',
     difficulty: '普通',
     prepTime: 40,
@@ -316,7 +316,7 @@ const snackRecipes = [
   {
     name: 'カヌレ',
     description: '外はカリッと、中はもっちりとした独特の食感が楽しめるフランス菓子です。',
-    imageUrl: 'https://images.unsplash.com/photo-1612203985729-70726954388c?w=500',
+    imageUrl: '/images/snacks/caneles.jpg',
     category: 'カヌレ',
     difficulty: '難しい',
     prepTime: 240,
@@ -343,7 +343,7 @@ const snackRecipes = [
   {
     name: 'プリン',
     description: 'なめらかな食感とほろ苦いカラメルソースが絶妙なカスタードプリンです。',
-    imageUrl: 'https://images.unsplash.com/photo-1603532648955-039310d9ed75?w=500',
+    imageUrl: '/images/snacks/caramel-pudding.jpg',
     category: 'プリン',
     difficulty: '普通',
     prepTime: 60,
@@ -368,7 +368,7 @@ const snackRecipes = [
   {
     name: 'ダックワーズ',
     description: 'サクサクのアーモンド生地にクリームをサンドしたフランス菓子です。',
-    imageUrl: 'https://images.unsplash.com/photo-1606313564016-4ba24cc1d7d6?w=500',
+    imageUrl: '/images/snacks/dacquoise.jpg',
     category: 'クッキー',
     difficulty: '難しい',
     prepTime: 90,
@@ -393,7 +393,7 @@ const snackRecipes = [
   {
     name: 'ベイクドチーズタルト',
     description: 'タルト生地とチーズケーキの組み合わせが絶妙なデザートです。',
-    imageUrl: 'https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=500',
+    imageUrl: '/images/snacks/baked-cheese-tart.jpg',
     category: 'タルト',
     difficulty: '難しい',
     prepTime: 100,
@@ -420,7 +420,7 @@ const snackRecipes = [
   {
     name: 'モンブラン',
     description: '栗のクリームとメレンゲの組み合わせが絶品のフランス菓子です。',
-    imageUrl: 'https://images.unsplash.com/photo-1602351447937-745cb720612f?w=500',
+    imageUrl: '/images/snacks/mont-blanc.jpg',
     category: 'ケーキ',
     difficulty: '難しい',
     prepTime: 120,
@@ -445,7 +445,7 @@ const snackRecipes = [
   {
     name: 'レアチーズケーキ',
     description: '焼かずに作れる爽やかな味わいのチーズケーキです。',
-    imageUrl: 'https://images.unsplash.com/photo-1524351199678-941a58a3df50?w=500',
+    imageUrl: '/images/snacks/no-bake-cheesecake.jpg',
     category: 'ケーキ',
     difficulty: '簡単',
     prepTime: 30,
@@ -472,7 +472,7 @@ const snackRecipes = [
   {
     name: 'エクレア',
     description: 'チョコレートコーティングとカスタードクリームが絶品のシュー菓子です。',
-    imageUrl: 'https://images.unsplash.com/photo-1612809297232-6e0a4cd10411?w=500',
+    imageUrl: '/images/snacks/chocolate-eclair.jpg',
     category: 'シュー',
     difficulty: '難しい',
     prepTime: 90,
@@ -496,7 +496,7 @@ const snackRecipes = [
   {
     name: 'ミルクレープ',
     description: '何層ものクレープとクリームが織りなす美しいケーキです。',
-    imageUrl: 'https://images.unsplash.com/photo-1565958011703-44f9829ba187?w=500',
+    imageUrl: '/images/snacks/mille-crepes.jpg',
     category: 'ケーキ',
     difficulty: '難しい',
     prepTime: 120,
@@ -522,7 +522,7 @@ const snackRecipes = [
   {
     name: 'アップルパイ',
     description: 'シナモンの香りとりんごの甘酸っぱさが絶妙なパイです。',
-    imageUrl: 'https://images.unsplash.com/photo-1535920527002-b35e96722eb9?w=500',
+    imageUrl: '/images/snacks/apple-pie.jpg',
     category: 'パイ',
     difficulty: '難しい',
     prepTime: 90,
@@ -548,7 +548,7 @@ const snackRecipes = [
   {
     name: 'ロールケーキ',
     description: 'ふわふわのスポンジと生クリームが楽しめる定番ケーキです。',
-    imageUrl: 'https://images.unsplash.com/photo-1612810699408-090ae5fc9415?w=500',
+    imageUrl: '/images/snacks/roll-cake.jpg',
     category: 'ケーキ',
     difficulty: '普通',
     prepTime: 60,
@@ -574,7 +574,7 @@ const snackRecipes = [
   {
     name: 'フォンダンショコラ',
     description: '中からとろけるチョコレートが流れ出す贅沢なデザートです。',
-    imageUrl: 'https://images.unsplash.com/photo-1606312619070-d48b4ad2c1f5?w=500',
+    imageUrl: '/images/snacks/chocolate-fondant.jpg',
     category: 'ケーキ',
     difficulty: '普通',
     prepTime: 45,
@@ -599,7 +599,7 @@ const snackRecipes = [
   {
     name: 'バスクチーズケーキ',
     description: '表面が焦げた見た目と濃厚な味わいが特徴のスペイン発祥のチーズケーキです。',
-    imageUrl: 'https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=500',
+    imageUrl: '/images/snacks/basque-cheesecake.jpg',
     category: 'ケーキ',
     difficulty: '簡単',
     prepTime: 50,
@@ -624,7 +624,7 @@ const snackRecipes = [
   {
     name: 'どら焼き',
     description: 'ふわふわの生地と甘さ控えめのあんこが絶妙な和菓子です。',
-    imageUrl: 'https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?w=500',
+    imageUrl: '/images/snacks/dorayaki.jpg',
     category: '和菓子',
     difficulty: '簡単',
     prepTime: 35,
@@ -651,7 +651,7 @@ const snackRecipes = [
   {
     name: '大福',
     description: 'もちもちの求肥とあんこが絶品の和菓子です。',
-    imageUrl: 'https://images.unsplash.com/photo-1582716401301-b2407dc7563d?w=500',
+    imageUrl: '/images/snacks/daifuku.jpg',
     category: '和菓子',
     difficulty: '普通',
     prepTime: 40,
@@ -675,7 +675,7 @@ const snackRecipes = [
   {
     name: 'わらび餅',
     description: 'ぷるぷるの食感ときな粉の香ばしさが楽しめる夏の和菓子です。',
-    imageUrl: 'https://images.unsplash.com/photo-1625944525533-473f1a3d54e7?w=500',
+    imageUrl: '/images/snacks/warabi-mochi.jpg',
     category: '和菓子',
     difficulty: '簡単',
     prepTime: 30,
@@ -699,7 +699,7 @@ const snackRecipes = [
   {
     name: 'パンナコッタ',
     description: 'なめらかでクリーミーなイタリアンデザートです。',
-    imageUrl: 'https://images.unsplash.com/photo-1488477181946-6428a0291777?w=500',
+    imageUrl: '/images/snacks/panna-cotta.jpg',
     category: 'デザート',
     difficulty: '簡単',
     prepTime: 25,
@@ -724,7 +724,7 @@ const snackRecipes = [
   {
     name: 'クレームブリュレ',
     description: 'カラメルのパリパリとカスタードのなめらかさが楽しめるフランス菓子です。',
-    imageUrl: 'https://images.unsplash.com/photo-1551024601-bec78aea704b?w=500',
+    imageUrl: '/images/snacks/creme-brulee.jpg',
     category: 'デザート',
     difficulty: '普通',
     prepTime: 90,
@@ -748,7 +748,7 @@ const snackRecipes = [
   {
     name: 'ミニタルト',
     description: 'フルーツやクリームをトッピングした可愛らしい一口サイズのタルトです。',
-    imageUrl: 'https://images.unsplash.com/photo-1519915212116-7cfef71f1d3e?w=500',
+    imageUrl: '/images/snacks/mini-fruit-tarts.jpg',
     category: 'タルト',
     difficulty: '普通',
     prepTime: 60,
@@ -773,7 +773,7 @@ const snackRecipes = [
   {
     name: 'チュロス',
     description: 'サクサクの外側と柔らかい中身、シナモンシュガーが絶品のスペイン菓子です。',
-    imageUrl: 'https://images.unsplash.com/photo-1599599810769-bcde5a160d32?w=500',
+    imageUrl: '/images/snacks/cinnamon-churros.jpg',
     category: '揚げ菓子',
     difficulty: '普通',
     prepTime: 40,
@@ -809,7 +809,11 @@ async function main() {
       where: { name: recipe.name },
     });
     if (existing) {
-      console.log(`Skipped (already exists): ${existing.name}`);
+      await prisma.snackRecipe.update({
+        where: { id: existing.id },
+        data: { imageUrl: recipe.imageUrl },
+      });
+      console.log(`Updated imageUrl: ${existing.name}`);
       continue;
     }
     const created = await prisma.snackRecipe.create({
