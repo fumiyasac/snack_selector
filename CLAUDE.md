@@ -227,6 +227,10 @@ Claude Code のチャットから `/<name>` で呼び出せる。
 - `/verify` 実行時にも audit を走らせ、PR テンプレートの検証表に件数を書く運用。
 - `high`/`critical` が増えたら PR レビューで指摘し、`npm audit fix` or
   依存アップグレードで対応する。自動 fix 不可の advisory は PR 本文で理由を明記する。
+- 直接 fix できない transitive dep (Prisma など上流が追随していない)
+  は `package.json` の `overrides` でパッチ版に固定する。理由と対象 advisory は
+  `overridesReason` (npm が無視するキー) にメモし、上流が更新されたら override
+  を外す運用。
 
 ### ローカルの上書き設定
 
@@ -250,7 +254,3 @@ Claude Code のチャットから `/<name>` で呼び出せる。
   レシピ毎に最新のみを取るSQLに書き換える余地あり (ただしPrisma上で扱いづらい)。
 - `/api/swipes` はレシピ存在チェックで `snackRecipe.findUnique` を追加で1クエリ発行する。
   create時の外部キー違反で代替する余地があるが、現状は可読性優先で明示チェックとした。
-- `npm audit --audit-level=high --omit=dev` に残る 4 件の high 脆弱性
-  (`@prisma/config` / `deepmerge-ts` / `effect` / `prisma`) は全て Prisma 6.x
-  依存で、Prisma 7+ へのメジャーアップグレードが必要。`schema.prisma` と
-  クライアント API に破壊的変更があるため、別フェーズで対応。
