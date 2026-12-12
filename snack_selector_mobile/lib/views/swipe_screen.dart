@@ -149,28 +149,31 @@ class _SwipeScreenState extends ConsumerState<SwipeScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
                     // パスボタン
-                    FloatingActionButton(
+                    _ActionButton(
                       heroTag: 'pass',
                       onPressed: () => _controller.swipe(CardSwiperDirection.left),
-                      backgroundColor: const Color(0xFF78909C),
-                      elevation: 1,
-                      child: const Icon(Icons.close, size: 28, color: Colors.white),
+                      backgroundColor: const Color(0xFFF5F0EE),
+                      icon: Icons.close_rounded,
+                      iconColor: const Color(0xFF78716C),
+                      size: 56,
                     ),
-                    // 詳細ボタン
-                    FloatingActionButton(
-                      heroTag: 'info',
-                      onPressed: () => _showRecipeDetail(context, state.currentRecipe!),
-                      backgroundColor: const Color(0xFF546E7A),
-                      elevation: 1,
-                      child: const Icon(Icons.info_outline, size: 24, color: Colors.white),
-                    ),
-                    // 好きボタン
-                    FloatingActionButton(
+                    // 好きボタン（中央・大）
+                    _ActionButton(
                       heroTag: 'like',
                       onPressed: () => _controller.swipe(CardSwiperDirection.right),
                       backgroundColor: const Color(0xFFAD1457),
-                      elevation: 1,
-                      child: const Icon(Icons.favorite, size: 28, color: Colors.white),
+                      icon: Icons.favorite_rounded,
+                      iconColor: Colors.white,
+                      size: 68,
+                    ),
+                    // 詳細ボタン
+                    _ActionButton(
+                      heroTag: 'info',
+                      onPressed: () => _showRecipeDetail(context, state.currentRecipe!),
+                      backgroundColor: const Color(0xFFF5F0EE),
+                      icon: Icons.info_outline_rounded,
+                      iconColor: const Color(0xFF78716C),
+                      size: 56,
                     ),
                   ],
                 ),
@@ -183,7 +186,7 @@ class _SwipeScreenState extends ConsumerState<SwipeScreen> {
     );
   }
 
-  void _showRecipeDetail(BuildContext context, recipe) {
+  void _showRecipeDetail(BuildContext context, dynamic recipe) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -266,6 +269,47 @@ class _SwipeScreenState extends ConsumerState<SwipeScreen> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _ActionButton extends StatelessWidget {
+  final String heroTag;
+  final VoidCallback onPressed;
+  final Color backgroundColor;
+  final IconData icon;
+  final Color iconColor;
+  final double size;
+
+  const _ActionButton({
+    required this.heroTag,
+    required this.onPressed,
+    required this.backgroundColor,
+    required this.icon,
+    required this.iconColor,
+    required this.size,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onPressed,
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          color: backgroundColor,
+          shape: BoxShape.circle,
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.12),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Icon(icon, color: iconColor, size: size * 0.42),
       ),
     );
   }

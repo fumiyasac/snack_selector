@@ -20,10 +20,25 @@ class ConciergeApiException implements Exception {
 
 class SnackRecipeRepository {
   final String baseUrl;
+  late final String _imageBaseUrl;
 
   SnackRecipeRepository({
     String? baseUrl,
-  }) : baseUrl = baseUrl ?? (Platform.isAndroid ? 'http://10.0.2.2:3000/api' : 'http://localhost:3000/api');
+  }) : baseUrl = baseUrl ?? (Platform.isAndroid ? 'http://10.0.2.2:3000/api' : 'http://localhost:3000/api') {
+    final base = this.baseUrl.endsWith('/api')
+        ? this.baseUrl.substring(0, this.baseUrl.length - 4)
+        : this.baseUrl;
+    _imageBaseUrl = base;
+  }
+
+  // 相対パス（/images/snacks/...）を絶対URLに変換する
+  Map<String, dynamic> _resolveImageUrl(Map<String, dynamic> json) {
+    final imageUrl = json['imageUrl'];
+    if (imageUrl is String && !imageUrl.startsWith('http')) {
+      return {...json, 'imageUrl': '$_imageBaseUrl$imageUrl'};
+    }
+    return json;
+  }
 
   Future<RecipesResponse> getRecipes({
     int page = 1,
@@ -52,7 +67,10 @@ class SnackRecipeRepository {
 
       if (response.statusCode == 200) {
         final json = jsonDecode(response.body) as Map<String, dynamic>;
-        return RecipesResponse.fromJson(json);
+        final recipes = (json['recipes'] as List<dynamic>)
+            .map((e) => _resolveImageUrl(e as Map<String, dynamic>))
+            .toList();
+        return RecipesResponse.fromJson({...json, 'recipes': recipes});
       } else {
         throw Exception('Failed to load recipes: ${response.statusCode}');
       }
@@ -67,7 +85,7 @@ class SnackRecipeRepository {
 
       if (response.statusCode == 200) {
         final json = jsonDecode(response.body) as Map<String, dynamic>;
-        return SnackRecipe.fromJson(json);
+        return SnackRecipe.fromJson(_resolveImageUrl(json));
       } else {
         throw Exception('Failed to load recipe: ${response.statusCode}');
       }
@@ -106,7 +124,9 @@ class SnackRecipeRepository {
 
       if (response.statusCode == 200) {
         final List<dynamic> json = jsonDecode(response.body);
-        return json.map((e) => SnackRecipe.fromJson(e as Map<String, dynamic>)).toList();
+        return json
+            .map((e) => SnackRecipe.fromJson(_resolveImageUrl(e as Map<String, dynamic>)))
+            .toList();
       } else {
         throw Exception('Failed to load favorites: ${response.statusCode}');
       }
@@ -132,7 +152,11 @@ class SnackRecipeRepository {
 
       if (response.statusCode == 200) {
         final json = jsonDecode(response.body) as Map<String, dynamic>;
-        return ConciergeResponse.fromJson(json);
+        final items = (json['items'] as List<dynamic>).map((e) {
+          final item = e as Map<String, dynamic>;
+          return {...item, 'recipe': _resolveImageUrl(item['recipe'] as Map<String, dynamic>)};
+        }).toList();
+        return ConciergeResponse.fromJson({...json, 'items': items});
       }
       throw ConciergeApiException(
         statusCode: response.statusCode,

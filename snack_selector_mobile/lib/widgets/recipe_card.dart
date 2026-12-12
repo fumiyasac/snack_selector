@@ -16,10 +16,10 @@ class RecipeCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Card(
       clipBehavior: Clip.antiAlias,
-      elevation: 1,
-      shadowColor: Colors.black.withValues(alpha: 0.05),
+      elevation: 0,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: const Color(0xFFEEE8E4), width: 1),
       ),
       child: InkWell(
         onTap: onTap,
@@ -28,34 +28,76 @@ class RecipeCard extends StatelessWidget {
           children: [
             // 画像
             AspectRatio(
-              aspectRatio: 16 / 9,
-              child: CachedNetworkImage(
-                imageUrl: recipe.imageUrl,
-                fit: BoxFit.cover,
-                placeholder: (context, url) => Container(
-                  color: Colors.grey[200],
-                  child: const Center(
-                    child: CircularProgressIndicator(strokeWidth: 2),
+              aspectRatio: 3 / 2,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  CachedNetworkImage(
+                    imageUrl: recipe.imageUrl,
+                    fit: BoxFit.cover,
+                    placeholder: (context, url) => Container(
+                      decoration: const BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [Color(0xFFF5EBE0), Color(0xFFEDE0D4)],
+                        ),
+                      ),
+                      child: const Center(
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Color(0xFF8D6E63),
+                        ),
+                      ),
+                    ),
+                    errorWidget: (context, url, error) => Container(
+                      color: const Color(0xFFEFEBE9),
+                      child: const Icon(
+                        Icons.image_not_supported_outlined,
+                        size: 40,
+                        color: Color(0xFF8D6E63),
+                      ),
+                    ),
                   ),
-                ),
-                errorWidget: (context, url, error) => Container(
-                  color: Colors.grey[200],
-                  child: const Icon(Icons.error, size: 50),
-                ),
+                  // カテゴリバッジ
+                  Positioned(
+                    top: 10,
+                    left: 10,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF4E342E).withValues(alpha: 0.82),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        recipe.category,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.3,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
-            // 情報
+            // 情報エリア
             Padding(
-              padding: const EdgeInsets.all(16.0),
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // タイトル
                   Text(
                     recipe.name,
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w600,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
                           color: const Color(0xFF1C1B1F),
+                          letterSpacing: -0.2,
+                          height: 1.3,
                         ),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
@@ -64,8 +106,9 @@ class RecipeCard extends StatelessWidget {
                   // 説明
                   Text(
                     recipe.description,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: const Color(0xFF6D6A6A),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: const Color(0xFF7A6960),
+                          height: 1.5,
                         ),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
@@ -75,22 +118,21 @@ class RecipeCard extends StatelessWidget {
                   Row(
                     children: [
                       _buildChip(
-                        Icons.category,
-                        recipe.category,
-                        const Color(0xFFEFEBE9),
-                      ),
-                      const SizedBox(width: 6),
-                      _buildChip(
-                        Icons.timer,
+                        Icons.timer_outlined,
                         '${recipe.prepTime}分',
-                        const Color(0xFFECEFF1),
                       ),
                       const SizedBox(width: 6),
                       _buildChip(
-                        Icons.star,
+                        Icons.bar_chart,
                         recipe.difficulty,
-                        const Color(0xFFF3E5F5),
                       ),
+                      if (recipe.calories != null) ...[
+                        const SizedBox(width: 6),
+                        _buildChip(
+                          Icons.local_fire_department_outlined,
+                          '${recipe.calories} kcal',
+                        ),
+                      ],
                     ],
                   ),
                 ],
@@ -102,25 +144,24 @@ class RecipeCard extends StatelessWidget {
     );
   }
 
-  Widget _buildChip(IconData icon, String label, Color bgColor) {
-    const textColor = Color(0xFF5D4037);
+  Widget _buildChip(IconData icon, String label) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(4),
+        color: const Color(0xFFF5EDE8),
+        borderRadius: BorderRadius.circular(6),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: textColor),
+          Icon(icon, size: 13, color: const Color(0xFF6D4C41)),
           const SizedBox(width: 4),
           Text(
             label,
             style: const TextStyle(
-              fontSize: 12,
-              color: textColor,
-              fontWeight: FontWeight.w500,
+              fontSize: 11,
+              color: Color(0xFF5D3A2A),
+              fontWeight: FontWeight.w600,
             ),
           ),
         ],
