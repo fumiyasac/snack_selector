@@ -17,13 +17,9 @@
 
 ---
 
-## スクリーンショットと GIF
+## スクリーンショット
 
 > 画像が未配置の場合は [docs/images/CAPTURE_GUIDE.md](./docs/images/CAPTURE_GUIDE.md) を参照して撮影する。
-
-| スワイプ (操作) | AIに相談 → 詳細 |
-|:--:|:--:|
-| ![swipe](./docs/images/swipe.gif) | ![concierge-flow](./docs/images/concierge-flow.gif) |
 
 | スワイプ画面 | 一覧 | 詳細 (Hero遷移) |
 |:--:|:--:|:--:|
