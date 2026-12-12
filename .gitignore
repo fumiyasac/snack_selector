@@ -1,1 +1,7 @@
 snack_selector_backend/node_modules
+
+# Claude Code のローカル上書き設定 (個人環境ごとの API キーや追加権限など)
+.claude/settings.local.json
+
+# eval 実行結果 (手動で生成して PR に貼る運用、リポジトリには積まない)
+snack_selector_backend/eval/results/
