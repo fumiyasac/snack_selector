@@ -175,6 +175,64 @@ dart run build_runner build --delete-conflicting-outputs
 - `ANTHROPIC_API_KEY`: AI コンシェルジュの API キー。未設定可 (`/api/concierge` が 503 になるだけ)。
 - `ANTHROPIC_MODEL`: Claude のモデル ID の上書き。未設定ならコード側のデフォルトを使う。
 
+## ハーネス (Claude Code 用の開発環境)
+
+このリポジトリは `.claude/` と `.github/` に Claude Code 用のハーネスを置いている。
+clone 後に Claude Code で開けば、以下が自動で有効になる。
+
+### hooks (`.claude/hooks/`)
+
+- **PostToolUse (format.mjs)** — Edit/Write/MultiEdit の後、編集ファイルにだけ整形をかける。
+  - backend `*.ts` → `prettier --write` + `eslint --fix`
+  - mobile `*.dart` → `dart format`
+  - 対象外ファイルやツール未インストール時は何もせず exit 0。
+- **Stop (stop-verify.mjs)** — セッション終了時、`git diff --name-only HEAD` で変更
+  パッケージを判定し、backend なら `npm run typecheck && npm run lint`、mobile なら
+  `flutter analyze --no-fatal-infos` を実行。失敗したら exit 2 で AI に修正を促す。
+  `stop_hook_active=true` 時はループ防止のため何もしない。
+
+重いテスト (`npm test` / `flutter test`) は hook で自動実行しない。手動で `/verify` を使う。
+
+### カスタムコマンド (`.claude/commands/`)
+
+Claude Code のチャットから `/<name>` で呼び出せる。
+
+- **`/verify`** — 変更パッケージの検証コマンド (typecheck / lint / test / analyze) と
+  `npm audit --audit-level=high --omit=dev` (Node.js 脆弱性) をフル実行して表にまとめる。
+- **`/eval-concierge`** — `npm run eval:concierge -- --markdown --json ...` を実行し、
+  `snack_selector_backend/eval/results/` に JSON を保存、前回結果との差分を要約する。
+- **`/phase-plan <テーマ>`** — 既知の課題と引数から次フェーズのタスクプロンプトを
+  組み立て、`docs/phases/phaseN.md` に保存する。過去フェーズのサンプルは同ディレクトリ参照。
+- **`/pr-report`** — 現在のブランチ差分 + 検証結果から PR テンプレートに沿った本文を
+  生成する。`.github/pull_request_template.md` と対になっている。
+
+### PR テンプレート
+
+`.github/pull_request_template.md`。概要・変更内容・検証結果・eval結果・
+「AI に任せた範囲 / 人が判断した点」・レビュー観点の欄がある。
+`/pr-report` を使うとこの形式で本文を自動生成できる。
+
+### eval の CI (`.github/workflows/eval.yml`)
+
+- `workflow_dispatch` のみで起動 (**push や pull_request では絶対起動しない**)。
+- 入力 `model` を受け取り `ANTHROPIC_MODEL` に渡す。
+- `secrets.ANTHROPIC_API_KEY` が未設定なら、スキップ通知だけサマリーに書いて成功終了する。
+- 結果の Markdown は `$GITHUB_STEP_SUMMARY` に貼り、JSON は `eval-result` artifact
+  として 30 日保持。
+
+### Node.js 脆弱性 (npm audit)
+
+- `backend.yml` (push/PR) で `npm audit --audit-level=high --omit=dev` を
+  `continue-on-error: true` で実行する。CI を落とさないが、ログに残す。
+- `/verify` 実行時にも audit を走らせ、PR テンプレートの検証表に件数を書く運用。
+- `high`/`critical` が増えたら PR レビューで指摘し、`npm audit fix` or
+  依存アップグレードで対応する。自動 fix 不可の advisory は PR 本文で理由を明記する。
+
+### ローカルの上書き設定
+
+`.claude/settings.local.json` は `.gitignore` 済み。個人用に追加の権限や
+別の API キーを置く場合はこちらを使う (チームの `settings.json` は触らない)。
+
 ## 既知の課題 (フェーズ2以降)
 
 - `pubspec.yaml` の `riverpod_annotation` は現在未使用。
@@ -192,3 +250,7 @@ dart run build_runner build --delete-conflicting-outputs
   レシピ毎に最新のみを取るSQLに書き換える余地あり (ただしPrisma上で扱いづらい)。
 - `/api/swipes` はレシピ存在チェックで `snackRecipe.findUnique` を追加で1クエリ発行する。
   create時の外部キー違反で代替する余地があるが、現状は可読性優先で明示チェックとした。
+- `npm audit --audit-level=high --omit=dev` に残る 4 件の high 脆弱性
+  (`@prisma/config` / `deepmerge-ts` / `effect` / `prisma`) は全て Prisma 6.x
+  依存で、Prisma 7+ へのメジャーアップグレードが必要。`schema.prisma` と
+  クライアント API に破壊的変更があるため、別フェーズで対応。
