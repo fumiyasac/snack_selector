@@ -31,10 +31,14 @@ export interface RawConciergeItem {
 export interface RawConciergeSuggestion {
   items: RawConciergeItem[];
   message: string;
-  // 使用トークン数などのメタ情報 (ログ用)
+  // 使用トークン数などのメタ情報 (ログ・eval 用)。
+  // cacheCreationTokens / cacheReadTokens はプロンプトキャッシュを使っていない
+  // 場合は 0 になる。latencyMs は API 呼び出し全体の壁時計時間 (ms)。
   usage?: {
     inputTokens: number;
     outputTokens: number;
+    cacheCreationTokens: number;
+    cacheReadTokens: number;
     latencyMs: number;
   };
 }

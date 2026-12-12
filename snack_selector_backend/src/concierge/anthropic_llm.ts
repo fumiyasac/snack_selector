@@ -80,6 +80,9 @@ export class AnthropicConciergeLlm implements ConciergeLlm {
       usage: {
         inputTokens: response.usage.input_tokens,
         outputTokens: response.usage.output_tokens,
+        // プロンプトキャッシュ未使用時は undefined が返るため 0 で埋める
+        cacheCreationTokens: response.usage.cache_creation_input_tokens ?? 0,
+        cacheReadTokens: response.usage.cache_read_input_tokens ?? 0,
         latencyMs,
       },
     };

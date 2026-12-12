@@ -342,6 +342,8 @@ export function createApp(prisma: PrismaClient, deps: CreateAppDeps = {}): Expre
         dropped: droppedCount,
         inputTokens: suggestion.usage?.inputTokens,
         outputTokens: suggestion.usage?.outputTokens,
+        cacheCreationTokens: suggestion.usage?.cacheCreationTokens,
+        cacheReadTokens: suggestion.usage?.cacheReadTokens,
         latencyMs: suggestion.usage?.latencyMs,
       });
 
