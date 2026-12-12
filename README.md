@@ -21,13 +21,9 @@
 
 > 画像が未配置の場合は [docs/images/CAPTURE_GUIDE.md](./docs/images/CAPTURE_GUIDE.md) を参照して撮影する。
 
-| スワイプ画面 | 一覧 | 詳細 (Hero遷移) |
-|:--:|:--:|:--:|
-| ![swipe](./docs/images/swipe.png) | ![list](./docs/images/list.png) | ![detail](./docs/images/detail.png) |
-
-| お気に入り | AIに相談 (入力) | AIに相談 (結果) |
-|:--:|:--:|:--:|
-| ![favorites](./docs/images/favorites.png) | ![concierge-input](./docs/images/concierge-input.png) | ![concierge-result](./docs/images/concierge-result.png) |
+| スワイプ画面 | 一覧 | 詳細 (Hero遷移) | お気に入り | AIに相談 (入力) |
+|:--:|:--:|:--:|:--:|:--:|
+| ![swipe](./docs/images/swipe.png) | ![list](./docs/images/list.png) | ![detail](./docs/images/detail.png) | ![favorites](./docs/images/favorites.png) | ![concierge-input](./docs/images/concierge-input.png) |
 
 ---
 
