@@ -23,7 +23,7 @@
 
 | スワイプ画面 | 一覧 | 詳細 (Hero遷移) | お気に入り | AIに相談 (入力) |
 |:--:|:--:|:--:|:--:|:--:|
-| ![swipe](./docs/images/swipe.png) | ![list](./docs/images/list.png) | ![detail](./docs/images/detail.png) | ![favorites](./docs/images/favorites.png) | ![concierge-input](./docs/images/concierge-input.png) |
+| <img src="./docs/images/swipe.png" width="180" alt="swipe" /> | <img src="./docs/images/list.png" width="180" alt="list" /> | <img src="./docs/images/detail.png" width="180" alt="detail" /> | <img src="./docs/images/favorites.png" width="180" alt="favorites" /> | <img src="./docs/images/concierge-input.png" width="180" alt="concierge-input" /> |
 
 ---
 
