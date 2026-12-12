@@ -1,6 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { z } from 'zod';
-import { SYSTEM_PROMPT, SUGGEST_TOOL, buildUserMessage } from './prompt';
+import { SYSTEM_PROMPT, SUGGEST_TOOL, buildUserMessageBlocks } from './prompt';
 import type {
   ConciergeLlm,
   ConciergeLlmInput,
@@ -53,14 +53,28 @@ export class AnthropicConciergeLlm implements ConciergeLlm {
     const response = await this.client.messages.create({
       model: this.model,
       max_tokens: this.maxTokens,
-      system: SYSTEM_PROMPT,
+      // システムプロンプトも stable なので cache_control を付ける。
+      // これでプレフィックス全体 (system + tools + user[0]) がキャッシュ対象。
+      system: [
+        {
+          type: 'text',
+          text: SYSTEM_PROMPT,
+          cache_control: { type: 'ephemeral' },
+        },
+      ],
       tools: [SUGGEST_TOOL],
       // suggest_recipes ツールを強制的に呼ばせて構造化出力を得る
       tool_choice: { type: 'tool', name: SUGGEST_TOOL.name },
       messages: [
         {
           role: 'user',
-          content: buildUserMessage(input.query, input.candidates, input.favoriteHints),
+          // 先頭ブロック (候補リスト) に cache_control が付与されている。
+          // 2つ目のブロック (お気に入り + ユーザー要望) は volatile。
+          content: buildUserMessageBlocks(
+            input.query,
+            input.candidates,
+            input.favoriteHints
+          ),
         },
       ],
     });
