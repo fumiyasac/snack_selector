@@ -1,5 +1,6 @@
 import express, { Express, Request, Response } from 'express';
 import cors from 'cors';
+import path from 'path';
 import { PrismaClient } from '@prisma/client';
 import { RateLimiter } from './concierge/rate_limiter';
 import type {
@@ -67,6 +68,7 @@ export function createApp(prisma: PrismaClient, deps: CreateAppDeps = {}): Expre
 
   app.use(cors());
   app.use(express.json());
+  app.use('/images', express.static(path.join(__dirname, '../public/images')));
 
   const clock = deps.clock ?? systemClock;
   const conciergeRateLimiter = new RateLimiter({

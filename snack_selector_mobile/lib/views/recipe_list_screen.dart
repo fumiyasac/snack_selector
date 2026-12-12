@@ -102,15 +102,22 @@ class _RecipeListScreenState extends ConsumerState<RecipeListScreen> {
                 }
 
                 final recipe = state.recipes[index];
+                // IndexedStackで複数タブに同じレシピが同時に居る可能性があるため、
+                // タブごとのprefixでHeroタグを一意にする。
+                final heroTag = 'list-recipe-${recipe.id}';
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 16.0),
                   child: RecipeCard(
                     recipe: recipe,
+                    heroTag: heroTag,
                     onTap: () {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (context) => RecipeDetailScreen(recipe: recipe),
+                          builder: (context) => RecipeDetailScreen(
+                            recipe: recipe,
+                            heroTag: heroTag,
+                          ),
                         ),
                       );
                     },

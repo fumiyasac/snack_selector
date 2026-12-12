@@ -10,7 +10,7 @@ services:
       MYSQL_USER: snack_user
       MYSQL_PASSWORD: snack_password
     ports:
-      - "3306:3306"
+      - "3308:3306"
     volumes:
       - mysql_data:/var/lib/mysql
     healthcheck:

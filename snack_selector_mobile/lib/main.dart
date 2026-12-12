@@ -31,15 +31,19 @@ class MyApp extends StatelessWidget {
           brightness: Brightness.light,
         ),
         useMaterial3: true,
-        scaffoldBackgroundColor: const Color(0xFFFAFAF8),
+        scaffoldBackgroundColor: const Color(0xFFFBF7F4),
         appBarTheme: const AppBarTheme(
           centerTitle: true,
+          backgroundColor: Color(0xFFFBF7F4),
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
         ),
         cardTheme: CardThemeData(
-          elevation: 1,
-          shadowColor: Colors.black.withValues(alpha: 0.05),
+          elevation: 0,
+          shadowColor: Colors.black.withValues(alpha: 0.06),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(4),
+            borderRadius: BorderRadius.circular(16),
+            side: const BorderSide(color: Color(0xFFEEE8E4)),
           ),
         ),
         bottomNavigationBarTheme: const BottomNavigationBarThemeData(

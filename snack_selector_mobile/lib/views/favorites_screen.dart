@@ -85,15 +85,20 @@ class FavoritesScreen extends ConsumerWidget {
               itemCount: state.favorites.length,
               itemBuilder: (context, index) {
                 final recipe = state.favorites[index];
+                final heroTag = 'favorites-recipe-${recipe.id}';
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 16.0),
                   child: RecipeCard(
                     recipe: recipe,
+                    heroTag: heroTag,
                     onTap: () {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (context) => RecipeDetailScreen(recipe: recipe),
+                          builder: (context) => RecipeDetailScreen(
+                            recipe: recipe,
+                            heroTag: heroTag,
+                          ),
                         ),
                       );
                     },

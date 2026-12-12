@@ -5,10 +5,13 @@ import '../models/snack_recipe.dart';
 
 class RecipeDetailScreen extends StatefulWidget {
   final SnackRecipe recipe;
+  // 遷移元のHeroタグ。nullならHeroなしで単に表示する。
+  final String? heroTag;
 
   const RecipeDetailScreen({
     super.key,
     required this.recipe,
+    this.heroTag,
   });
 
   @override
@@ -20,7 +23,9 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
   static const _brownLight = Color(0xFF6D4C41);
   static const _textDark = Color(0xFF1C1B1F);
   static const _textBody = Color(0xFF3E2723);
-  static const _expandedHeight = 320.0;
+  // 展開時の高さ。build時に画面幅 * 2/3 で算出し、RecipeCardの3:2画像と
+  // Hero遷移のアスペクト比を一致させる。
+  double _expandedHeight = 320.0;
 
   final _scrollController = ScrollController();
   bool _isCollapsed = false;
@@ -48,6 +53,10 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // 画面幅から 3:2 の高さを算出 (RecipeCardの画像アスペクトに合わせる)。
+    // 画面回転時にもbuildが走るため、ここで更新するのが安全。
+    _expandedHeight = MediaQuery.of(context).size.width * 2 / 3;
+
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
@@ -141,25 +150,30 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
         background: Stack(
           fit: StackFit.expand,
           children: [
-            // 背景画像
-            CachedNetworkImage(
-              imageUrl: widget.recipe.imageUrl,
-              fit: BoxFit.cover,
-              placeholder: (context, url) => Container(
-                color: const Color(0xFFEFEBE9),
-                child: const Center(
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: _brown,
+            // 背景画像 (RecipeCardとHero遷移で繋ぐ)。
+            // Hero飛行中は遷移元/先のwidgetがoverlayに持ち上がる仕様のため、
+            // 画像だけをHeroでラップし、グラデーション等はHeroの外側に置く。
+            _maybeHero(
+              child: CachedNetworkImage(
+                imageUrl: widget.recipe.imageUrl,
+                fit: BoxFit.cover,
+                fadeInDuration: const Duration(milliseconds: 120),
+                placeholder: (context, url) => Container(
+                  color: const Color(0xFFEFEBE9),
+                  child: const Center(
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: _brown,
+                    ),
                   ),
                 ),
-              ),
-              errorWidget: (context, url, error) => Container(
-                color: const Color(0xFFEFEBE9),
-                child: const Icon(
-                  Icons.image_not_supported_outlined,
-                  size: 60,
-                  color: Color(0xFF8D6E63),
+                errorWidget: (context, url, error) => Container(
+                  color: const Color(0xFFEFEBE9),
+                  child: const Icon(
+                    Icons.image_not_supported_outlined,
+                    size: 60,
+                    color: Color(0xFF8D6E63),
+                  ),
                 ),
               ),
             ),
@@ -321,6 +335,13 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
       endIndent: 14,
       color: Color(0xFFEEEEEE),
     );
+  }
+
+  // heroTag が指定されていればHero、無ければchildをそのまま返す。
+  Widget _maybeHero({required Widget child}) {
+    final tag = widget.heroTag;
+    if (tag == null) return child;
+    return Hero(tag: tag, child: child);
   }
 
   IconData _difficultyIcon() {
